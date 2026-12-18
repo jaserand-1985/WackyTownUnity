@@ -84,7 +84,9 @@ finally {
     }
 }
 
-Get-ChildItem -Path $stageDir -Directory -Filter '*_BurstDebugInformation_DoNotShip' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
+foreach ($pattern in @('*_BurstDebugInformation_DoNotShip', '*_BackUpThisFolder_ButDontShipItWithYourGame')) {
+    Get-ChildItem -Path $stageDir -Directory -Filter $pattern -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
+}
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 Start-Sleep -Seconds 2
@@ -109,6 +111,8 @@ $arch = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
 try {
     $hasExe = $arch.Entries | Where-Object { $_.FullName -eq 'WackyTown.exe' }
     if (-not $hasExe) { throw 'Release zip is missing WackyTown.exe' }
+    $leaked = $arch.Entries | Where-Object { $_.FullName -match 'DoNotShip|DontShipItWithYourGame' }
+    if ($leaked) { throw "Release zip contains unwanted debug folder: $($leaked[0].FullName)" }
 }
 finally { $arch.Dispose() }
 
