@@ -1452,6 +1452,55 @@ namespace WackyTown.Game
             }
         }
 
+        internal void TwinTowerShot(int angle)
+        {
+            var path = stunt.Race.Track;
+            Vector3 Point(int i)
+            {
+                int k = Math.Clamp(i, 0, path.Count - 1);
+                return TrackView.ToUnity(path.P[3 * k], path.P[3 * k + 1], path.P[3 * k + 2]);
+            }
+            Vector3 Side(int i)
+            {
+                int k = Math.Clamp(i, 0, path.Count - 1);
+                return TrackView.ToUnity(path.B[3 * k], path.B[3 * k + 1], path.B[3 * k + 2]);
+            }
+            int sp1 = Array.FindIndex(path.Piece, p => p == 2);
+            if (sp1 < 0) sp1 = 150;
+            int sp2 = Array.FindIndex(path.Piece, p => p == 21);
+            if (sp2 < 0) sp2 = path.Count * 2 / 3;
+            int firstLoop = Array.FindIndex(path.Flags, f => (f & TrackFlags.Loop) != 0);
+            if (firstLoop < 0) firstLoop = path.Count / 2;
+            int g0 = path.Gaps.Count > 0 ? (int)Math.Floor(path.Gaps[0].S) : path.Count / 3;
+            int gLast = path.Gaps.Count > 1 ? (int)Math.Floor(path.Gaps[path.Gaps.Count - 1].S) : path.Count - 160;
+            int fin = (int)Math.Floor(path.Finish);
+            Vector3 t1Mid = Point(sp1 + 260), t2Mid = Point(sp2 + 220), lp = Point(firstLoop);
+            Vector3 heroCore = (t1Mid + t2Mid + lp) / 3f;
+            Vector3 backOut = (Point(0) - t1Mid);
+            backOut.y = 0f;
+            if (backOut.sqrMagnitude < 1f) backOut = Vector3.back;
+            backOut.Normalize();
+
+            switch (angle)
+            {
+                case 0:
+                    MountainCamera(Point(0) + backOut * 75f + Vector3.up * 115f, heroCore + Vector3.up * 16f);
+                    break;
+                case 1:
+                    MountainCamera(Point(sp1 + 180) + Vector3.up * 44f - Side(sp1 + 180) * 108f, Point(sp1 + 360) + Vector3.up * 22f);
+                    break;
+                case 2:
+                    MountainCamera(Point(g0 - 55) + Vector3.up * 34f - Side(g0 - 55) * 86f, Point(g0 + 25));
+                    break;
+                case 3:
+                    MountainCamera(Point(firstLoop - 52) + Vector3.up * 28f + Side(firstLoop - 52) * 88f, (Point(firstLoop + 40) + t2Mid) * .5f);
+                    break;
+                case 4:
+                    MountainCamera(Point(gLast - 55) + Vector3.up * 32f - Side(gLast - 55) * 44f, Point(fin - 15) + Vector3.up * 4f);
+                    break;
+            }
+        }
+
         internal void NorthSeat(bool driver)
         {
             for(int i=0;i<4 && townChase.DriverView!=driver;i++) townChase.Cycle();

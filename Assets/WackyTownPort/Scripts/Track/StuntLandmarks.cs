@@ -68,7 +68,7 @@ namespace WackyTown.Tracks
                 OutrageousTracks.Decorate(landmarks,tr,def.id);
             if(def.id==TechnicalTracks.NeedleThread || def.id==TechnicalTracks.Clockwork)
                 TechnicalTracks.Decorate(landmarks,tr,def.id);
-            if(def.id==TrackmaniaTracks.DesertSpaghetti || def.id==TrackmaniaTracks.CanyonSwitchback)
+            if(def.id==TrackmaniaTracks.DesertSpaghetti || def.id==TrackmaniaTracks.CanyonSwitchback || def.id==TrackmaniaTracks.TwinTowers)
                 TrackmaniaTracks.Decorate(landmarks,tr,def.id);
             return landmarks;
         }

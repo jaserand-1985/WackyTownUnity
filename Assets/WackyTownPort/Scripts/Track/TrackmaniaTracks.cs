@@ -8,6 +8,7 @@ namespace WackyTown.Tracks
     {
         public const string DesertSpaghetti = "desertcoil";
         public const string CanyonSwitchback = "canyonswitch";
+        public const string TwinTowers = "twintowers";
 
         static PieceData Run(float len, float pitch = 0, bool pad = false, float width = 8f, bool? rails = null)
         {
@@ -134,17 +135,69 @@ namespace WackyTown.Tracks
             }
         };
 
+        // Track 30: Twin-Tower Spire - modeled on classic Trackmania Desert stacked mega-courses:
+        // 720-degree climbing concrete spiral, high left sky viaduct & unrailed hairpin, back-canyon loop,
+        // 540-degree opposing descending spiral, unrailed ground S-switchbacks and boost leap finish.
+        public static TrackData BuildTwinTowerSpire() => new TrackData
+        {
+            id = TwinTowers,
+            name = "Twin-Tower Spire",
+            theme = "canyon",
+            at = new[] { -140f, 38f, 11780f },
+            yaw = 0.0f,
+            hw = 8.0f,
+            rails = true,
+            pieces = new[]
+            {
+                Run(74, 0, false, 8.0f),
+                Run(44, 4, false, 8.0f),
+                Bank(720, 44, 24, 7.0f),
+                Gate(),
+                Run(88, 0, true, 7.6f),
+                Run(26, -12, false, 7.2f),
+                Run(38, -12, false, 7.2f),
+                Bank(-180, 44, 4, 0, false, 6.2f),
+                Gate(),
+                Run(24, 0, false, 8.0f),
+                Bank(-90, 46, 20, 0),
+                Run(34, 0, false, 8.2f),
+                Run(24, 6, false, 8.4f),
+                Gap(18, 25),
+                Run(44, 0, false, 8.8f),
+                Run(68, 0, true, 8.2f),
+                Loop(17, 21),
+                Run(50, 0, false, 8.2f),
+                Gate(),
+                Bank(-90, 50, 22, -2),
+                Run(48, -4, false, 8.0f),
+                Bank(-540, 44, 24, -7.0f),
+                Run(42, 0, false, 8.0f),
+                Gate(),
+                Bank(145, 48, 10, 0, false, 6.5f),
+                Run(40, 0, false, 7.6f),
+                Bank(-145, 48, 10, 0, false, 6.5f),
+                Run(96, 0, true, 8.2f),
+                Run(30, 8, false, 8.4f),
+                Gap(26, 38),
+                Run(96, 0, false, 9.6f),
+                Run(52, 0, false, 6.2f, false),
+                Finish(),
+                Run(110, 0, false, 8.0f)
+            }
+        };
+
         public static void Decorate(StuntLandmarks landmarks, TrackPath tr, string id)
         {
             var b = landmarks.Builder;
             bool desert = id == DesertSpaghetti;
+            bool twin = id == TwinTowers;
 
-            var sandstone = PlushStyle.Make(desert ? "#b8643a" : "#9c5338", FabKind.Cord, seam: SeamKind.Stitched);
-            var terracotta = PlushStyle.Make(desert ? "#d98245" : "#c76e42", FabKind.Felt, seam: SeamKind.Stitched);
-            var strata = PlushStyle.Make(desert ? "#844329" : "#643c32", FabKind.Knit, seam: SeamKind.Stitched);
-            var desertMoss = PlushStyle.Make("#5d8a56", FabKind.Felt, seam: SeamKind.Stitched);
-            var portalWarm = PlushStyle.Make(desert ? "#ffbe3b" : "#3cf0e0", FabKind.Satin, PatKind.Lamp, new[] { .35, 1.4, 0, 0 }, SeamKind.Stitched);
-            var portalAlert = PlushStyle.Make(desert ? "#e64a2e" : "#ff9b26", FabKind.Cord, PatKind.Lamp, new[] { .3, 1.2, 0, 0 }, SeamKind.Stitched);
+            var sandstone = PlushStyle.Make(twin ? "#8d929b" : desert ? "#b8643a" : "#9c5338", FabKind.Cord, seam: SeamKind.Stitched);
+            var terracotta = PlushStyle.Make(twin ? "#c27b48" : desert ? "#d98245" : "#c76e42", FabKind.Felt, seam: SeamKind.Stitched);
+            var strata = PlushStyle.Make(twin ? "#575d68" : desert ? "#844329" : "#643c32", FabKind.Knit, seam: SeamKind.Stitched);
+            var desertMoss = PlushStyle.Make(twin ? "#d4d8df" : "#5d8a56", FabKind.Felt, seam: SeamKind.Stitched);
+            var portalWarm = PlushStyle.Make(twin ? "#f2c14e" : desert ? "#ffbe3b" : "#3cf0e0", FabKind.Satin, PatKind.Lamp, new[] { .35, 1.4, 0, 0 }, SeamKind.Stitched);
+            var portalAlert = PlushStyle.Make(twin ? "#e85d38" : desert ? "#e64a2e" : "#ff9b26", FabKind.Cord, PatKind.Lamp, new[] { .3, 1.2, 0, 0 }, SeamKind.Stitched);
             var canyonSteel = PlushStyle.Make("#475162", FabKind.Vinyl, seam: SeamKind.Stitched);
 
             bool ClearOfRoad(double x, double y, double z, double r, int ignoreSample = -1)
@@ -207,42 +260,45 @@ namespace WackyTown.Tracks
             }
             SpeedPortal((int)Math.Floor(tr.Finish / TrackPath.Ds), true);
 
-            // In Desert Spaghetti, place a towering multi-tiered mesa directly inside the 540-degree spiral
-            if (desert)
+            void BuildSpiralCore(int pieceIdx, double radius, double maxHeight)
             {
                 double cx = 0, cz = 0, topY = 0;
                 int m = 0;
                 for (int i = 0; i < tr.Count; i++)
                 {
-                    if (tr.Piece[i] != 3) continue;
+                    if (tr.Piece[i] != pieceIdx) continue;
                     double bl = Math.Sqrt(tr.B[i * 3] * tr.B[i * 3] + tr.B[i * 3 + 2] * tr.B[i * 3 + 2]);
                     if (bl < 1e-4) continue;
-                    double rx = tr.P[i * 3] + tr.B[i * 3] * (58.0 / bl);
-                    double rz = tr.P[i * 3 + 2] + tr.B[i * 3 + 2] * (58.0 / bl);
+                    double sign = tr.Kg[i] >= 0 ? 1.0 : -1.0;
+                    double rx = tr.P[i * 3] + tr.B[i * 3] * (sign * radius / bl);
+                    double rz = tr.P[i * 3 + 2] + tr.B[i * 3 + 2] * (sign * radius / bl);
                     cx += rx; cz += rz;
                     topY = Math.Max(topY, tr.P[i * 3 + 1]);
                     m++;
                 }
-                if (m > 0)
+                if (m == 0) return;
+                cx /= m; cz /= m;
+                double coreH = Math.Min(topY + 12, maxHeight);
+                double maxSafeR = 38;
+                for (int i = 0; i < tr.Count; i += 2)
                 {
-                    cx /= m; cz /= m;
-                    double mesaH = Math.Min(topY + 12, 118);
-                    double maxSafeR = 38;
-                    for (int i = 0; i < tr.Count; i += 2)
-                    {
-                        if ((tr.Flags[i] & TrackFlags.Gap) != 0 || tr.P[i * 3 + 1] > mesaH + 6) continue;
-                        double d = Math.Sqrt((tr.P[i * 3] - cx) * (tr.P[i * 3] - cx) + (tr.P[i * 3 + 2] - cz) * (tr.P[i * 3 + 2] - cz)) - tr.Hw[i] - 7.5;
-                        if (d < maxSafeR) maxSafeR = d;
-                    }
-                    if (maxSafeR >= 12)
-                    {
-                        double tier1 = mesaH * .42, tier2 = mesaH * .76;
-                        b.Cyl(new CylOpts { R = maxSafeR, H = tier1, N = 22, RR = 1.6, Seg = 6, Style = strata, Cap = sandstone, CapBottom = strata, M = TRS(cx, tier1 * .5, cz) });
-                        b.Cyl(new CylOpts { R = maxSafeR * .78, H = tier2 - tier1, N = 20, RR = 1.4, Seg = 6, Style = sandstone, Cap = terracotta, CapBottom = sandstone, M = TRS(cx, (tier1 + tier2) * .5, cz) });
-                        b.Cyl(new CylOpts { R = maxSafeR * .54, H = mesaH - tier2, N = 18, RR = 1.2, Seg = 5, Style = terracotta, Cap = desertMoss, CapBottom = terracotta, M = TRS(cx, (tier2 + mesaH) * .5, cz) });
-                        landmarks.Footprints.Add(new[] { cx, cz, maxSafeR + 4 });
-                    }
+                    if ((tr.Flags[i] & TrackFlags.Gap) != 0 || tr.P[i * 3 + 1] > coreH + 6) continue;
+                    double d = Math.Sqrt((tr.P[i * 3] - cx) * (tr.P[i * 3] - cx) + (tr.P[i * 3 + 2] - cz) * (tr.P[i * 3 + 2] - cz)) - tr.Hw[i] - 7.5;
+                    if (d < maxSafeR) maxSafeR = d;
                 }
+                if (maxSafeR < 12) return;
+                double tier1 = coreH * .42, tier2 = coreH * .76;
+                b.Cyl(new CylOpts { R = maxSafeR, H = tier1, N = 22, RR = 1.6, Seg = 6, Style = strata, Cap = sandstone, CapBottom = strata, M = TRS(cx, tier1 * .5, cz) });
+                b.Cyl(new CylOpts { R = maxSafeR * .78, H = tier2 - tier1, N = 20, RR = 1.4, Seg = 6, Style = sandstone, Cap = terracotta, CapBottom = sandstone, M = TRS(cx, (tier1 + tier2) * .5, cz) });
+                b.Cyl(new CylOpts { R = maxSafeR * .54, H = coreH - tier2, N = 18, RR = 1.2, Seg = 5, Style = terracotta, Cap = desertMoss, CapBottom = terracotta, M = TRS(cx, (tier2 + coreH) * .5, cz) });
+                landmarks.Footprints.Add(new[] { cx, cz, maxSafeR + 4 });
+            }
+
+            if (desert) BuildSpiralCore(3, 58.0, 118.0);
+            if (twin)
+            {
+                BuildSpiralCore(2, 44.0, 108.0);
+                BuildSpiralCore(21, 44.0, 102.0);
             }
 
             // Canyon arches & sandstone buttresses along scenic straight/bank flanks where full height span clears all road decks

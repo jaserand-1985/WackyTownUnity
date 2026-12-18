@@ -42,7 +42,7 @@ namespace WackyTown.Tests
                 count++;
             }
             UnityEngine.Debug.Log($"[Scenery] {count} circuits, {totalChunks} chunks, {groves} clusters, {signs} markers, {ponds} pools, peak total {maxTotal} / peak chunk {maxChunk} vertices");
-            Assert.AreEqual(29,count);
+            Assert.AreEqual(30,count);
         }
     }
 }

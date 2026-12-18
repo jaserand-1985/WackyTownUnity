@@ -35,7 +35,7 @@ namespace WackyTown.Tests
             Check(Ripple);
             foreach (var track in TrackLibrary.LoadTracks().tracks) Check(() => DriveCourse(track.id));
             foreach(string type in new[]{"sundae","zippy","hotdog"})
-                foreach(string course in new[]{"ribbonrush","needledrop","orbitshift","planethop","tidaltwist","needlethread","clockwork","desertcoil","canyonswitch"})
+                foreach(string course in new[]{"ribbonrush","needledrop","orbitshift","planethop","tidaltwist","needlethread","clockwork","desertcoil","canyonswitch","twintowers"})
                     Check(()=>DriveCourse(course,type));
             if (failures.Count != 0) Assert.Fail(string.Join("\n", failures));
         }

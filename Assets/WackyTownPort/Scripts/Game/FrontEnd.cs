@@ -25,6 +25,7 @@ namespace WackyTown.Game
         readonly TownView view;
         readonly IGameStore store;
         readonly MenuView menu;
+        readonly GitHubUpdater updater = new GitHubUpdater();
         string mode = "joyride";     // what the player picked: "joyride", "race" or "clock"
         string courseId;             // the course of a race or of Beat the Clock: a town course's id, or a stunt track's
         bool stuntCourse;            // the course is one of the Stunt Park's tracks
@@ -70,10 +71,13 @@ namespace WackyTown.Game
             menu.OnResume = Resume;
             menu.OnRestart = Restart;
             menu.OnQuit = ToTitle;
+            menu.OnUpdate = () => updater.BeginUpdate();
             menu.OnSettings = ShowSettings;
             menu.OnSetting = PickSetting;
             menu.OnGraphicsPage=()=>{menu.Advanced=!menu.Advanced; menu.ShowSettings(SettingLines());};
+            updater.OnUiChanged = (label, interactable) => menu.SetUpdateButton(label, !string.IsNullOrEmpty(label), interactable);
             StartTourIfAsked();
+            updater.StartCheck(tourStep >= 0);
             string[] args = Environment.GetCommandLineArgs();
             if (!Application.isEditor && tourStep < 0 && PlayerPrefs.HasKey(DisplayKey) &&
                 Array.IndexOf(args, "-screen-fullscreen") < 0 && Array.IndexOf(args, "-popupwindow") < 0)
@@ -90,6 +94,7 @@ namespace WackyTown.Game
         public void Frame(float dt)
         {
             time += dt;
+            updater.Poll();
             menu.CountFrame(Time.unscaledDeltaTime);
             if (tourStep >= 0) Tour(Time.unscaledDeltaTime);
             // F12 saves a picture of the screen in Pictures\Wacky Town

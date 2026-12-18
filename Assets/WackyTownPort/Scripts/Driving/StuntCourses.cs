@@ -49,6 +49,7 @@ namespace WackyTown.Driving
                 Make("clockwork", "Clockwork Gauntlet", 4, 54, "Triple calibrated stepping-stone chain, hard-brake unrailed hairpin, twin boost loops, sky leap and a razor-thin alpine finish."),
                 Make("desertcoil", "Desert Spaghetti", 4, 85, "540-degree climbing spiral around a terracotta mesa, unrailed sky hairpin, steep plunge into a 19 m loop, calibrated slow jumps and switchbacks."),
                 Make("canyonswitch", "Canyon Switchback", 4, 68, "Elevated canyon viaduct plunge into an unrailed 180 hairpin, triple speed-locked jumps, 68-degree wall-ride, twin loops and a tight chicane finish."),
+                Make("twintowers", "Twin-Tower Spire", 4, 105, "Trackmania Desert mega-stack: 720-degree climbing concrete spiral, sky viaduct and unrailed hairpin, back-canyon loop, 540-degree descending spiral and boost leap finish."),
             };
         }
 

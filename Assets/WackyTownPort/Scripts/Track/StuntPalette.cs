@@ -13,6 +13,10 @@ namespace WackyTown.Tracks
         {
             switch (trackId)
             {
+                case TrackmaniaTracks.TwinTowers:
+                    var tt = Make("#8d4928", "#cfd2d6", "#fff2d6", "#f2c14e", new[] { "#f2c14e", "#e85d38", "#787f8a" });
+                    tt.Road = "#383b42";
+                    return tt;
                 case TrackmaniaTracks.DesertSpaghetti:
                     var ds = Make("#9e4f2b", "#f0b45a", "#ffe7b3", "#ff6b35", new[] { "#ffbe3b", "#e64a2e", "#5d8a56" });
                     ds.Road = "#4f3e38";

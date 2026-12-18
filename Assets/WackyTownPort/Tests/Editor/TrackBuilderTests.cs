@@ -19,6 +19,7 @@ namespace WackyTown.Tests
         [TestCase(TechnicalTracks.Clockwork)]
         [TestCase(TrackmaniaTracks.DesertSpaghetti)]
         [TestCase(TrackmaniaTracks.CanyonSwitchback)]
+        [TestCase(TrackmaniaTracks.TwinTowers)]
         public void AllFourDriversCanBeatTheChallengeClock(string id)
         {
             var path=TrackBuilder.Build(Array.Find(TrackLibrary.LoadTracks().tracks,t=>t.id==id));
@@ -51,6 +52,7 @@ namespace WackyTown.Tests
         [TestCase(TechnicalTracks.Clockwork)]
         [TestCase(TrackmaniaTracks.DesertSpaghetti)]
         [TestCase(TrackmaniaTracks.CanyonSwitchback)]
+        [TestCase(TrackmaniaTracks.TwinTowers)]
         public void ChallengeRestartsCanReachTheNextGate(string id)
         {
             var path=TrackBuilder.Build(Array.Find(TrackLibrary.LoadTracks().tracks,t=>t.id==id));
@@ -165,6 +167,7 @@ namespace WackyTown.Tests
         [TestCase(TechnicalTracks.Clockwork)]
         [TestCase(TrackmaniaTracks.DesertSpaghetti)]
         [TestCase(TrackmaniaTracks.CanyonSwitchback)]
+        [TestCase(TrackmaniaTracks.TwinTowers)]
         public void KeyboardDriverCanBeatTheChallengeClock(string id)
         {
             var path = TrackBuilder.Build(Array.Find(TrackLibrary.LoadTracks().tracks, t => t.id == id));
@@ -339,6 +342,7 @@ namespace WackyTown.Tests
         [TestCase(TechnicalTracks.Clockwork)]
         [TestCase(TrackmaniaTracks.DesertSpaghetti)]
         [TestCase(TrackmaniaTracks.CanyonSwitchback)]
+        [TestCase(TrackmaniaTracks.TwinTowers)]
         public void HoldThrottleFailsOnTechnicalTracks(string id)
         {
             var path = TrackBuilder.Build(Array.Find(TrackLibrary.LoadTracks().tracks, t => t.id == id));
@@ -367,6 +371,7 @@ namespace WackyTown.Tests
 
         [TestCase(TrackmaniaTracks.DesertSpaghetti, 2, 3, 1)]
         [TestCase(TrackmaniaTracks.CanyonSwitchback, 2, 4, 2)]
+        [TestCase(TrackmaniaTracks.TwinTowers, 1, 2, 2)]
         public void TrackmaniaTracksStayCompactClearAndDecorated(string id, int loops, int gaps, int minFootprints)
         {
             TrackData def = Array.Find(TrackLibrary.LoadTracks().tracks, t => t.id == id);
@@ -419,7 +424,7 @@ namespace WackyTown.Tests
         public void RibbonRushIsPlayableAlongsideEveryImportedTrack()
         {
             var all=TrackLibrary.LoadTracks().tracks;
-            Assert.AreEqual(29,all.Length);
+            Assert.AreEqual(30,all.Length);
             Assert.AreEqual(1,Array.FindAll(all,t=>t.id==RibbonRush.Id).Length);
             var road=TrackBuilder.Build(Array.Find(all,t=>t.id==RibbonRush.Id));
             Assert.AreEqual(3,road.Checkpoints.Count);

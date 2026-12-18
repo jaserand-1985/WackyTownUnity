@@ -52,6 +52,8 @@ namespace WackyTown.Game
         public const float GarageCarX = GarageLeft;
 
         static readonly Vector2 Middle = new Vector2(0.5f, 0.5f);
+        static readonly Vector2 TopLeft = new Vector2(0f, 1f);
+        static readonly Vector2 TopRight = new Vector2(1f, 1f);
         static readonly Vector2 BottomLeft = new Vector2(0f, 0f);
         static readonly Vector2 BottomRight = new Vector2(1f, 0f);
         static readonly Vector2 BottomMiddle = new Vector2(0.5f, 0f);
@@ -79,7 +81,7 @@ namespace WackyTown.Game
         public Action<string> OnColour;      // a colour swatch
         public Action<string> OnBuy;         // an upgrade's button, by its id
         public Action<bool> OnTab;           // true: the upgrades tab; false: the car tab
-        public Action OnResume, OnRestart, OnUnstick, OnQuit;
+        public Action OnResume, OnRestart, OnUnstick, OnQuit, OnUpdate;
         public Action OnGraphicsPage;
         public bool Advanced;
         readonly TMPro.TextMeshProUGUI pageTitle, pageToggle, pageNote, counter;
@@ -101,6 +103,8 @@ namespace WackyTown.Game
 
         readonly GameObject root;
         readonly GameObject title, courses, garage, pause, settings;
+        readonly Button updateButton;
+        readonly TMPro.TextMeshProUGUI updateLabel;
 
         // the course list: a tab for the town's courses and one for the Stunt Park's, and the tab's cards in a list that scrolls
         readonly TMPro.TextMeshProUGUI coursesHeading;
@@ -187,6 +191,18 @@ namespace WackyTown.Game
                                                         TMPro.TextAlignmentOptions.Center, new Color(1f, 1f, 1f, 0.85f));
             foot.text = "No townsfolk are harmed: everyone in Fluffington is stuffed with cotton.";
             UiKit.Motion(footPlate.gameObject, Vector2.zero, 0.8f, 0.6f);
+
+            RectTransform versionHolder = UiKit.MakeHolder(titleSafe, "Version pill", TopLeft, TopLeft, new Vector2(36f, -32f), new Vector2(150f, 46f));
+            Image versionPlate = UiKit.MakePanel(versionHolder, "Version plate", new Color(.09f, .08f, .16f, .74f), Middle, Vector2.zero, new Vector2(150f, 46f));
+            UiKit.Round(versionPlate, 23f);
+            UiKit.MakeText(versionPlate.transform, "Version text", Middle, Vector2.zero, new Vector2(134f, 38f), 24,
+                           TMPro.TextAlignmentOptions.Center, new Color(1f, 1f, 1f, 0.88f)).text = "v" + Application.version;
+
+            RectTransform updateCorner = UiKit.MakeHolder(titleSafe, "Update corner", TopRight, TopRight, new Vector2(-36f, -32f), new Vector2(340f, 74f));
+            updateButton = UiKit.MakeButton(updateCorner, "Update button", Vector2.zero, new Vector2(340f, 74f), green, white, "Update", 34,
+                                            () => { if (OnUpdate != null) OnUpdate(); }, 37f);
+            updateLabel = updateButton.GetComponentInChildren<TMPro.TextMeshProUGUI>();
+            updateButton.gameObject.SetActive(false);
 
             // ---- the course list (checkpoint race or beat the clock): the town's courses or the Stunt Park's, on two tabs
             courses = UiKit.MakeGroup(top, "Courses");
@@ -389,6 +405,15 @@ namespace WackyTown.Game
         public void ShowTitle()
         {
             Show(title);
+        }
+
+        public void SetUpdateButton(string label, bool visible, bool interactable = true)
+        {
+            if (updateButton == null) return;
+            updateButton.gameObject.SetActive(visible);
+            if (!visible) return;
+            updateButton.interactable = interactable;
+            if (updateLabel != null) updateLabel.text = label ?? "";
         }
 
         // The course list: the heading (the race or the clock), the tab that is on, and one card for each line, made as the list grows. A

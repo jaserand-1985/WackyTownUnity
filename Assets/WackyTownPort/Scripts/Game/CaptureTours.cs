@@ -837,6 +837,29 @@ namespace WackyTown.Game
                     (0.4, () => { Debug.Log("Wacky Town: graphics tour complete."); Application.Quit(); })
                 };
             }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-twinTowerShots") >= 0)
+            {
+                tour = new (double, Action)[]
+                {
+                    (2.5, () => { view.SetTimeOfDay("day"); view.WeatherShot("clear", 0); stuntTab = true; PickMode("clock"); PickCourse(listedIds.IndexOf(TrackmaniaTracks.TwinTowers)); Launch(); }),
+                    (1.4, () => Shot("01-twintowers-grid")),
+                    (0.3, () => view.TwinTowerShot(0)), (0.6, () => Shot("02-twintowers-hero-aerial")),
+                    (0.3, () => view.TwinTowerShot(1)), (0.6, () => Shot("03-twintowers-climb-spiral")),
+                    (0.3, () => view.TwinTowerShot(2)), (0.6, () => Shot("04-twintowers-sky-hairpin-gap")),
+                    (0.3, () => view.TwinTowerShot(3)), (0.6, () => Shot("05-twintowers-back-loop-descent")),
+                    (0.3, () => view.TwinTowerShot(4)), (0.6, () => Shot("06-twintowers-switchback-finish")),
+                    (0.5, () => { Debug.Log("Wacky Town: graphics tour complete."); Application.Quit(); })
+                };
+            }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-updaterShot") >= 0)
+            {
+                tour = new (double, Action)[]
+                {
+                    (1.8, () => { ToTitle(); menu.SetUpdateButton("Update v0.3.0", true, true); }),
+                    (0.6, () => Shot("01-title-updater")),
+                    (0.4, () => { Debug.Log("Wacky Town: graphics tour complete."); Application.Quit(); })
+                };
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-terrainBench") >= 0) tour = TerrainTour();
             tourStep = 0;
             tourWait = tour[0].wait;

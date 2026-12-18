@@ -1,6 +1,6 @@
 # Wacky Town Unity
 
-Unity **6000.7.0f1** (URP **17.7.0**) Windows & cross-platform driving game built in plush fabric & canyon aesthetics.
+Unity **6000.7.0f1** (URP **17.7.0**) Windows & cross-platform driving game (`v0.2.0`) built in plush fabric & canyon aesthetics. See [CHANGELOG.md](CHANGELOG.md) for full release history.
 
 ## Opening & Running
 
@@ -11,16 +11,27 @@ Unity **6000.7.0f1** (URP **17.7.0**) Windows & cross-platform driving game buil
    Unity.exe -batchmode -nographics -projectPath . -runTests -testPlatform EditMode -testResults TestResults.xml
    ```
 
+## Auto-Updating from GitHub Releases (PC)
+
+Windows standalone builds check [`https://api.github.com/repos/jaserand-1985/WackyTownUnity/releases/latest`](https://api.github.com/repos/jaserand-1985/WackyTownUnity/releases/latest) once on startup (`GitHubUpdater.cs`). When a newer release tag containing `WackyTown-win-x64.zip` is published, an **Update vX.Y.Z** button appears in the top-right corner of the title screen: clicking downloads the archive into `%TEMP%`, verifies its SHA-256 checksum, mirrors the updated files once the game closes, and relaunches `WackyTown.exe`.
+
+To package a new release archive locally:
+```powershell
+.\tools\Package-Release.ps1 -Version 0.2.0
+```
+Upload `WackyTown-win-x64.zip` and `WackyTown-win-x64.zip.sha256` from `Builds\Releases\v0.2.0\` to a matching GitHub Release (`tag v0.2.0`).
+
 ## Game Modes
 
 - **Joyride:** Explore Wacky Town, Skyline Pass, Summit City, Christmas Town, and Frightlight Hollow with regional shortcuts (`M`, `J`, `K`, `L`, `B`) and terrain streaming.
 - **Checkpoint Race & Beat the Clock — Town (14 courses):** City circuits, mountain & Christmas passes, and inter-town highway races (`10–14`).
-- **Checkpoint Race & Beat the Clock — Stunt Park (29 courses):** Original stunt tracks through Tier 4 technical and Trackmania-inspired courses (`28 · Desert Spaghetti`, `29 · Canyon Switchback`).
+- **Checkpoint Race & Beat the Clock — Stunt Park (30 courses):** Original stunt tracks through Tier 4 technical and Trackmania-inspired courses (`28 · Desert Spaghetti`, `29 · Canyon Switchback`, `30 · Twin-Tower Spire`).
 
 ## Tracked Folders
 
 - `Assets/` (including `Assets/WackyTownPort/` game scripts, shaders, tests, and streaming terrain data)
 - `Packages/` (`manifest.json`, `packages-lock.json`)
 - `ProjectSettings/`
+- `tools/Package-Release.ps1`
 
 Local generated folders (`Library/`, `Builds/`, `Logs/`, `UserSettings/`, `Installers/`, `Screenshots/`) and `*.csproj` / `*.slnx` files are excluded via `.gitignore`.
