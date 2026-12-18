@@ -1,0 +1,147 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!200 &20000000
+ShaderVariantCollection:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: WackyTownShaders
+  m_Shaders:
+  - first: {fileID: 4800000, guid: 527cdafe8f4d9d64db4b9ef30e4df46d, type: 3}
+    second:
+      variants:
+      - keywords: 
+        passType: 0
+  - first: {fileID: 4800000, guid: 262b4b6f76f27e54b925fc86a76620f1, type: 3}
+    second:
+      variants:
+      - keywords: 
+        passType: 8
+      - keywords: INSTANCING_ON
+        passType: 8
+      - keywords: 
+        passType: 13
+      - keywords: FOG_LINEAR
+        passType: 13
+      - keywords: FOG_LINEAR INSTANCING_ON PLUSH_TINT
+        passType: 13
+      - keywords: FOG_LINEAR INSTANCING_ON PLUSH_TINT _CLUSTER_LIGHT_LOOP _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT_HIGH
+        passType: 13
+      - keywords: FOG_LINEAR INSTANCING_ON PLUSH_TINT _MAIN_LIGHT_SHADOWS
+        passType: 13
+      - keywords: FOG_LINEAR INSTANCING_ON PLUSH_TINT _MAIN_LIGHT_SHADOWS_CASCADE
+        passType: 13
+      - keywords: FOG_LINEAR INSTANCING_ON PLUSH_TINT _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT
+        passType: 13
+      - keywords: FOG_LINEAR INSTANCING_ON PLUSH_TINT _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT_HIGH
+        passType: 13
+      - keywords: FOG_LINEAR _CLUSTER_LIGHT_LOOP _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT_HIGH
+        passType: 13
+      - keywords: FOG_LINEAR _MAIN_LIGHT_SHADOWS
+        passType: 13
+      - keywords: FOG_LINEAR _MAIN_LIGHT_SHADOWS_CASCADE
+        passType: 13
+      - keywords: FOG_LINEAR _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT
+        passType: 13
+      - keywords: FOG_LINEAR _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT_HIGH
+        passType: 13
+      - keywords: INSTANCING_ON
+        passType: 13
+      - keywords: INSTANCING_ON PLUSH_TINT
+        passType: 13
+      - keywords: INSTANCING_ON PLUSH_TINT _CLUSTER_LIGHT_LOOP _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT_HIGH
+        passType: 13
+      - keywords: INSTANCING_ON PLUSH_TINT _MAIN_LIGHT_SHADOWS
+        passType: 13
+      - keywords: INSTANCING_ON PLUSH_TINT _MAIN_LIGHT_SHADOWS_CASCADE
+        passType: 13
+      - keywords: INSTANCING_ON PLUSH_TINT _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT
+        passType: 13
+      - keywords: INSTANCING_ON PLUSH_TINT _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT_HIGH
+        passType: 13
+      - keywords: INSTANCING_ON _CLUSTER_LIGHT_LOOP _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT_HIGH
+        passType: 13
+      - keywords: INSTANCING_ON _MAIN_LIGHT_SHADOWS
+        passType: 13
+      - keywords: INSTANCING_ON _MAIN_LIGHT_SHADOWS_CASCADE
+        passType: 13
+      - keywords: INSTANCING_ON _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT
+        passType: 13
+      - keywords: INSTANCING_ON _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT_HIGH
+        passType: 13
+      - keywords: PLUSH_TINT
+        passType: 13
+      - keywords: PLUSH_TINT _CLUSTER_LIGHT_LOOP _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT_HIGH
+        passType: 13
+      - keywords: PLUSH_TINT _MAIN_LIGHT_SHADOWS
+        passType: 13
+      - keywords: PLUSH_TINT _MAIN_LIGHT_SHADOWS_CASCADE
+        passType: 13
+      - keywords: PLUSH_TINT _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT
+        passType: 13
+      - keywords: PLUSH_TINT _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT_HIGH
+        passType: 13
+      - keywords: _CLUSTER_LIGHT_LOOP _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT_HIGH
+        passType: 13
+      - keywords: _MAIN_LIGHT_SHADOWS
+        passType: 13
+      - keywords: _MAIN_LIGHT_SHADOWS_CASCADE
+        passType: 13
+      - keywords: _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT
+        passType: 13
+      - keywords: _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT_HIGH
+        passType: 13
+  - first: {fileID: 4800000, guid: 03ce6266281cf8347a87b465e7bc9b6d, type: 3}
+    second:
+      variants:
+      - keywords: 
+        passType: 13
+      - keywords: FOG_LINEAR
+        passType: 13
+  - first: {fileID: 4800000, guid: d6ec17c38ca0ac64e99b244c56d917e5, type: 3}
+    second:
+      variants:
+      - keywords: 
+        passType: 14
+  - first: {fileID: 4800000, guid: fc192baa5c225314c83aa6183923dfe3, type: 3}
+    second:
+      variants:
+      - keywords: 
+        passType: 14
+  - first: {fileID: 4800000, guid: a1609509f1703a14eb6d3d2086f3fbe4, type: 3}
+    second:
+      variants:
+      - keywords: 
+        passType: 14
+      - keywords: FOG_LINEAR
+        passType: 14
+  - first: {fileID: 4800000, guid: c8e61f935f4cff64a8764b2c232760d9, type: 3}
+    second:
+      variants:
+      - keywords: 
+        passType: 8
+      - keywords: 
+        passType: 13
+      - keywords: FOG_LINEAR
+        passType: 13
+      - keywords: FOG_LINEAR _CLUSTER_LIGHT_LOOP _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT_HIGH
+        passType: 13
+      - keywords: FOG_LINEAR _MAIN_LIGHT_SHADOWS
+        passType: 13
+      - keywords: FOG_LINEAR _MAIN_LIGHT_SHADOWS_CASCADE
+        passType: 13
+      - keywords: FOG_LINEAR _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT
+        passType: 13
+      - keywords: FOG_LINEAR _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT_HIGH
+        passType: 13
+      - keywords: _CLUSTER_LIGHT_LOOP _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT_HIGH
+        passType: 13
+      - keywords: _MAIN_LIGHT_SHADOWS
+        passType: 13
+      - keywords: _MAIN_LIGHT_SHADOWS_CASCADE
+        passType: 13
+      - keywords: _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT
+        passType: 13
+      - keywords: _MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT_HIGH
+        passType: 13

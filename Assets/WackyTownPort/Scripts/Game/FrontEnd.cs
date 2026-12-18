@@ -25,7 +25,9 @@ namespace WackyTown.Game
         readonly TownView view;
         readonly IGameStore store;
         readonly MenuView menu;
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR
         readonly GitHubUpdater updater = new GitHubUpdater();
+#endif
         string mode = "joyride";     // what the player picked: "joyride", "race" or "clock"
         string courseId;             // the course of a race or of Beat the Clock: a town course's id, or a stunt track's
         bool stuntCourse;            // the course is one of the Stunt Park's tracks
@@ -71,13 +73,19 @@ namespace WackyTown.Game
             menu.OnResume = Resume;
             menu.OnRestart = Restart;
             menu.OnQuit = ToTitle;
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR
             menu.OnUpdate = () => updater.BeginUpdate();
+#endif
             menu.OnSettings = ShowSettings;
             menu.OnSetting = PickSetting;
             menu.OnGraphicsPage=()=>{menu.Advanced=!menu.Advanced; menu.ShowSettings(SettingLines());};
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR
             updater.OnUiChanged = (label, interactable) => menu.SetUpdateButton(label, !string.IsNullOrEmpty(label), interactable);
+#endif
             StartTourIfAsked();
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR
             updater.StartCheck(tourStep >= 0);
+#endif
             string[] args = Environment.GetCommandLineArgs();
             if (!Application.isEditor && tourStep < 0 && PlayerPrefs.HasKey(DisplayKey) &&
                 Array.IndexOf(args, "-screen-fullscreen") < 0 && Array.IndexOf(args, "-popupwindow") < 0)
@@ -94,8 +102,11 @@ namespace WackyTown.Game
         public void Frame(float dt)
         {
             time += dt;
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR
             updater.Poll();
+#endif
             menu.CountFrame(Time.unscaledDeltaTime);
+            ShaderPrewarmer.Poll();
             if (tourStep >= 0) Tour(Time.unscaledDeltaTime);
             // F12 saves a picture of the screen in Pictures\Wacky Town
             if (DriveInput.PressedThisFrame(KeyCode.F12)) SaveShot(PicturesFolder(), "Wacky Town " + DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss", CultureInfo.InvariantCulture));
@@ -243,6 +254,7 @@ namespace WackyTown.Game
         // Let's go!, and Start over, and Go again: the chosen drive starts with the chosen car, its colour and its upgrades.
         void Launch()
         {
+            ShaderPrewarmer.EnsureReady();
             view.EndShowcase();
             Current = Screen.Playing;
             menu.HideAll();

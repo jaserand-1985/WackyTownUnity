@@ -1,5 +1,16 @@
 # Wacky Town Changelog
 
+## v0.2.1 (2026-12-18)
+
+### Shader & Direct3D 12 PSO Precompilation
+- **Traced DX12 Pipeline State Objects (`Assets/Resources/Shaders/WackyTownPSO.graphicsstate`):** Recorded **49 shader variants** and **77 DX12 PSO graphics states** across all **17 active shaders** (all 7 custom `WackyTown/*` shaders plus UI, TextMesh Pro, and URP SSAO/Bloom/UberPost/CopyDepth/CoreBlit passes) across regions, weather, lighting, quality tiers, and Stunt Park tracks.
+- **Preloaded Shader Variants (`Assets/Resources/Shaders/WackyTownShaders.shadervariants`):** Wired all **7 custom shaders** (**58 variants**) into `ProjectSettings/GraphicsSettings.asset` (`m_PreloadedShaders`) alongside `m_GraphicsStateCollection` (`m_WarmupAsync: 1`) as a cross-backend fallback for DX11 / non-parallel-PSO systems.
+- **Asynchronous Startup Prewarmer (`ShaderPrewarmer.cs`, `ShaderPrecompileSetup.cs`):** Starts parallel background DX12 PSO compilation right after `ScenicGraphics.Apply()` (`0.1 ms` main-thread overhead on RTX 2060 SUPER), polls completion on the title screen, ensures readiness on launch, and adds an opt-in `-traceShaders <path>` recorder tour + `Wacky Town > Rebuild shader warmup assets` Editor tool.
+
+### Android
+- **Android APK build (`AndroidBuild.cs`):** `Wacky Town > Build Android APK`, or the batch command in the README, builds the Game scene as `Builds/Android/WackyTown-0.2.1.apk` for sideloading: arm64, IL2CPP, package `com.DefaultCompany.WackyTown`, Android 8.0 (API 26) or newer, landscape on phones.
+- **Windows updater left out of Android:** `GitHubUpdater.cs` compiles only for Windows standalone builds and the Editor, and `FrontEnd.cs` guards its calls the same way, so the Android player has no updater code.
+
 ## v0.2.0 (2026-12-17)
 
 ### Auto-Updater & Menu Polish

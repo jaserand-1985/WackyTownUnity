@@ -164,6 +164,7 @@ namespace WackyTown.Game
             if (built) return;
             built = true;
             ScenicGraphics.Apply();
+            ShaderPrewarmer.StartOrTrace();
 
             plush = PlushCar.CreateMaterial();
             tinted = PlushCar.CreateMaterial();
@@ -1974,6 +1975,11 @@ namespace WackyTown.Game
         void OnDestroy()
         {
             Release();
+        }
+
+        void OnApplicationQuit()
+        {
+            ShaderPrewarmer.Shutdown();
         }
 
         // Releases the meshes and materials, and clears the contact shadows so the other plush shows none. OnDestroy calls it in Play

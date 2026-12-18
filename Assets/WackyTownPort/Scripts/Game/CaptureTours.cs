@@ -861,8 +861,59 @@ namespace WackyTown.Game
                 };
             }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-terrainBench") >= 0) tour = TerrainTour();
+            if (ShaderPrewarmer.TracePathFromArgs(Environment.GetCommandLineArgs()) != null) tour = ShaderTraceTour();
             tourStep = 0;
             tourWait = tour[0].wait;
+        }
+
+        (double, Action)[] ShaderTraceTour()
+        {
+            var steps = new List<(double, Action)>
+            {
+                (2.5, () => { view.SetTimeOfDay("day"); view.WeatherShot("clear", 0); PickMode("race"); }),
+                (0.3, () => ShowCourseTab(true)),
+                (0.3, () => { ShowCourseTab(false); ToTitle(); PickMode("joyride"); }),
+                (0.5, () => ShowTab(true)),
+                (0.3, () => { ShowTab(false); ChangeCar(1); }),
+                (0.4, () => { ToTitle(); ShowSettings(); }),
+                (0.3, () => menu.OnGraphicsPage()),
+                (0.3, () => { CloseSettings(); PickMode("joyride"); Launch(); }),
+                (1.5, () => view.SetTimeOfDay("sunset")),
+                (0.6, () => view.CoveLook(3)),
+                (0.6, () => { view.SetTimeOfDay("night"); view.WeatherShot("storm", 415); }),
+                (0.9, () => { view.SetTimeOfDay("day"); view.ValleyShot(439, true); }),
+                (0.6, () => { view.WeatherShot("clear", 0); view.ValleyShot(379); }),
+                (0.6, () => view.WestShot(318)),
+                (0.6, () => view.WestShot(474, true)),
+                (0.6, () => view.RequestNorth(1120)),
+                (1.6, () => view.RequestNorth(4220)),
+                (1.6, () => view.RequestNorth(5742)),
+                (1.6, () => { view.WeatherShot("storm", 120); view.MountainCamera(new Vector3(45, 419, 5093), new Vector3(90, 422, 5160)); }),
+                (0.8, () => { view.WeatherShot("clear", 0); view.RequestNorth(7360); }),
+                (1.6, () => view.SetTimeOfDay("night")),
+                (0.8, () => view.WeatherShot("storm", 420)),
+                (0.8, () => { view.SetTimeOfDay("day"); view.WeatherShot("clear", 0); ToTitle(); stuntTab = false; PickMode("race"); PickCourse(0); Launch(); }),
+                (4.2, () => Pause()),
+                (0.4, () => { view.SetPaused(false); ToTitle(); stuntTab = true; PickMode("clock"); PickCourse(0); Launch(); }),
+                (1.2, () => view.chase.PressCamera()),
+                (0.4, () => { ToTitle(); stuntTab = true; PickMode("clock"); PickCourse(listedIds.IndexOf(OutrageousTracks.PlanetHop)); Launch(); }),
+                (1.2, () => view.OutrageousShot(1)),
+                (0.5, () => { ToTitle(); stuntTab = true; PickMode("race"); PickCourse(listedIds.IndexOf(OutrageousTracks.TidalTwist)); Launch(); }),
+                (1.2, () => view.OutrageousShot(5)),
+                (0.5, () => { ToTitle(); stuntTab = true; PickMode("clock"); PickCourse(listedIds.IndexOf(TrackmaniaTracks.DesertSpaghetti)); Launch(); }),
+                (1.2, () => view.TrackmaniaShot(0)),
+                (0.5, () => { ToTitle(); stuntTab = true; PickMode("clock"); PickCourse(listedIds.IndexOf(TrackmaniaTracks.TwinTowers)); Launch(); }),
+                (1.2, () => view.TwinTowerShot(0)),
+            };
+            foreach (string tier in new[] { "medium", "low" })
+            {
+                steps.Add((0.4, () => { ToTitle(); ScenicGraphics.Apply(tier); PickMode("joyride"); Launch(); }));
+                steps.Add((0.8, () => view.SetTimeOfDay("night")));
+                steps.Add((0.5, () => { ToTitle(); view.SetTimeOfDay("day"); stuntTab = true; PickMode("clock"); PickCourse(0); Launch(); }));
+                steps.Add((0.7, () => ToTitle()));
+            }
+            steps.Add((0.4, () => { ScenicGraphics.Apply(); ShaderPrewarmer.FinishTraceAndSave(); Debug.Log("Wacky Town: shader trace complete."); Application.Quit(); }));
+            return steps.ToArray();
         }
 
         // The tour (-shots <folder>): each step waits, then acts. A picture is taken on a step of its own, a frame or more before the next

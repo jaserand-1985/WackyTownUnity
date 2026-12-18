@@ -38,9 +38,10 @@ GraphicsSettings:
   - {fileID: 4800000, guid: 03ce6266281cf8347a87b465e7bc9b6d, type: 3}
   - {fileID: 4800000, guid: d6ec17c38ca0ac64e99b244c56d917e5, type: 3}
   - {fileID: 4800000, guid: 0406db5a14f94604a8c57ccfbc9f3b46, type: 3}
-  m_PreloadedShaders: []
+  m_PreloadedShaders:
+  - {fileID: 20000000, guid: e4a7f5226497dfa4ca8476fe20cb7d41, type: 2}
   m_PreloadShadersBatchTimeLimit: -1
-  m_GraphicsStateCollection: {fileID: 0}
+  m_GraphicsStateCollection: {fileID: -6766982352335285333, guid: f676e28faa761db418f3b8572cb72e33, type: 3}
   m_CollectionStartupAction: 0
   m_TraceSavePath: TracedCollection
   m_TraceSendToEditor: 1

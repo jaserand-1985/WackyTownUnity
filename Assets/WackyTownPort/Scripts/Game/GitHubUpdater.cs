@@ -8,6 +8,9 @@ using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Networking;
 
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR
+// Only the Windows standalone player and the Editor have this updater. The Android build leaves it out, and FrontEnd.cs
+// guards its calls the same way.
 namespace WackyTown.Game
 {
     // Checks GitHub Releases once on standalone Windows startup and, when a newer release exists and the player clicks
@@ -484,3 +487,4 @@ namespace WackyTown.Game
         }
     }
 }
+#endif
