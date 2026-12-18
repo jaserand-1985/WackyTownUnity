@@ -62,9 +62,15 @@ namespace WackyTown.Tests
         public void ElevationsAndDistanceUseUsUnits()
         {
             Assert.AreEqual("ELEV. 0 FT",ElevationLabel(316));
-            Assert.AreEqual("ELEV. 256 FT",ElevationLabel(Juniper));
-            Assert.AreEqual("ELEV. 1,385 FT",ElevationLabel(Vista));
-            Assert.AreEqual("ELEV. 1,490 FT",ElevationLabel(Summit));
+            Assert.That(ElevationFeet(503),Is.InRange(200,500));
+            Assert.That(ElevationFeet(612),Is.InRange(200,500));
+            Assert.AreEqual("ELEV. 1,177 FT",ElevationLabel(Juniper));
+            Assert.AreEqual("ELEV. 6,369 FT",ElevationLabel(Vista));
+            Assert.AreEqual("ELEV. 6,852 FT",ElevationLabel(Summit));
+            Assert.GreaterOrEqual(ElevationFeet(NoelBridge),6000);
+            Assert.AreEqual("ELEV. 7,395 FT",ElevationLabel(NoelBridge));
+            Assert.GreaterOrEqual(ElevationFeet(Landing),6000);
+            Assert.AreEqual("ELEV. 6,067 FT",ElevationLabel(Landing));
             Assert.That(MilesToSummit(1248),Is.InRange(1.8,2.0));
         }
 

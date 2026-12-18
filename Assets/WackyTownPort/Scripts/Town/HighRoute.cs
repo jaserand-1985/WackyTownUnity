@@ -34,8 +34,9 @@ namespace WackyTown.Town
             -88*Climb(s,5900,6540)-58*Climb(s,6690,7200)-72*Climb(s,7500,8090)
             -68*Climb(s,8350,8880);
         public static bool HollowStreet(double v)=>Math.Abs(v)<=115 && Math.Abs(v-54*Math.Round(v/54))<=7;
-        // Elevation is relative to Wacky Town's zero. Only convert at the display boundary.
-        public static int ElevationFeet(double s)=>(int)Math.Round(Y(s)/.3048);
+        // Elevation is relative to Wacky Town's zero, scaled for alpine highway display signs at the display boundary.
+        public const double DisplayElevationScale = 4.6;
+        public static int ElevationFeet(double s)=>(int)Math.Round(Y(s)*DisplayElevationScale/.3048);
         public static string ElevationLabel(double s)=>"ELEV. "+
             ElevationFeet(s).ToString("N0",System.Globalization.CultureInfo.InvariantCulture)+" FT";
         public static double MilesToSummit(int from)
