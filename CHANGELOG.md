@@ -1,5 +1,11 @@
 # Wacky Town Changelog
 
+## Unreleased (2026-12-18)
+
+### Android
+- **Android APK build (`AndroidBuild.cs`):** `Wacky Town > Build Android APK`, or the batch command in the README, builds the Game scene as `Builds/Android/WackyTown-0.2.0.apk` for sideloading: arm64, IL2CPP, package `com.DefaultCompany.WackyTown`, Android 8.0 (API 26) or newer, landscape on phones.
+- **Windows updater left out of Android:** `GitHubUpdater.cs` compiles only for Windows standalone builds and the Editor, and `FrontEnd.cs` guards its calls the same way, so the Android player has no updater code.
+
 ## v0.2.0 (2026-12-17)
 
 ### Auto-Updater & Menu Polish

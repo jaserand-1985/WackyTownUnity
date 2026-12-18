@@ -11,6 +11,16 @@ Unity **6000.7.0f1** (URP **17.7.0**) Windows & cross-platform driving game (`v0
    Unity.exe -batchmode -nographics -projectPath . -runTests -testPlatform EditMode -testResults TestResults.xml
    ```
 
+## Android APK (sideload)
+
+Add **Android Build Support** to Unity **6000.7.0f1** in Unity Hub (it brings the Android SDK, NDK and OpenJDK). Then build with **Wacky Town > Build Android APK** in the Editor, or from this folder:
+
+```powershell
+& "C:\Program Files\Unity\Hub\Editor\6000.7.0f1\Editor\Unity.exe" -batchmode -nographics -quit -projectPath . -executeMethod WackyTown.Tools.AndroidBuild.BuildApk -logFile Builds\Android\build.log
+```
+
+The APK is written to `Builds\Android\WackyTown-<version>.apk`. Copy it to the phone, open it, and allow installs from that app when Android asks. The build is arm64 with IL2CPP, landscape on phones, and uses the package `com.DefaultCompany.WackyTown` (Android 8.0 or newer). It is signed with Unity's debug key, so it is for sideloading, not Google Play. The Windows updater is not in Android builds.
+
 ## Auto-Updating from GitHub Releases (PC)
 
 Windows standalone builds check [`https://api.github.com/repos/jaserand-1985/WackyTownUnity/releases/latest`](https://api.github.com/repos/jaserand-1985/WackyTownUnity/releases/latest) once on startup (`GitHubUpdater.cs`). When a newer release tag containing `WackyTown-win-x64.zip` is published, an **Update vX.Y.Z** button appears in the top-right corner of the title screen: clicking downloads the archive into `%TEMP%`, verifies its SHA-256 checksum, mirrors the updated files once the game closes, and relaunches `WackyTown.exe`.
