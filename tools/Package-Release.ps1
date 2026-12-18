@@ -1,17 +1,29 @@
 param(
     [string]$Version = '',
-    [switch]$Publish
+    [string]$UnityExe = 'C:\Program Files\Unity\Hub\Editor\6000.7.0f1\Editor\Unity.exe',
+    [switch]$Publish,
+    [switch]$AllowDirty
 )
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
+if (-not (Test-Path $UnityExe)) { throw "Unity Editor not found at: $UnityExe" }
+
+$dirty = git -C $repoRoot status --porcelain
+if ($dirty -and -not $AllowDirty) {
+    throw "Working tree has uncommitted changes. Commit first or pass -AllowDirty.`n$dirty"
+}
+
 $settingsPath = Join-Path $repoRoot 'ProjectSettings\ProjectSettings.asset'
 if (-not $Version) {
     $m = Select-String -Path $settingsPath -Pattern 'bundleVersion:\s*([0-9]+\.[0-9]+\.[0-9]+)' | Select-Object -First 1
-    if ($m) { $Version = $m.Matches[0].Groups[1].Value } else { $Version = '0.2.0' }
+    if (-not $m) { throw "Could not read bundleVersion from $settingsPath and -Version was not provided." }
+    $Version = $m.Matches[0].Groups[1].Value
 }
 
-$unity = 'C:\Program Files\Unity\Hub\Editor\6000.7.0f1\Editor\Unity.exe'
+$builtCommit = (git -C $repoRoot rev-parse HEAD).Trim()
+if (-not $builtCommit) { throw 'Could not resolve current git HEAD commit.' }
+
 $releaseDir = Join-Path $repoRoot "Builds\Releases\v$Version"
 $stageDir = Join-Path $releaseDir 'WackyTown-win-x64'
 $zipPath = Join-Path $releaseDir 'WackyTown-win-x64.zip'
@@ -55,7 +67,7 @@ public static class ReleaseBuildTemp
 "@ | Set-Content -Path $tempScript -Encoding UTF8
 
 try {
-    $p = Start-Process -FilePath $unity -ArgumentList @(
+    $p = Start-Process -FilePath $UnityExe -ArgumentList @(
         '-batchmode', '-projectPath', $repoRoot,
         '-executeMethod', 'ReleaseBuildTemp.Build',
         '-quit', '-logFile', $logPath
@@ -72,7 +84,6 @@ finally {
     }
 }
 
-# Remove Unity Burst debug information folders before zipping to keep archive crisp
 Get-ChildItem -Path $stageDir -Directory -Filter '*_BurstDebugInformation_DoNotShip' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -94,7 +105,6 @@ if (-not $zipped) { throw "Failed to create $zipPath" }
 $hash = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
 "$hash *WackyTown-win-x64.zip" | Set-Content -Path $shaPath -Encoding ASCII
 
-# Verify zip can be enumerated and contains WackyTown.exe
 $arch = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
 try {
     $hasExe = $arch.Entries | Where-Object { $_.FullName -eq 'WackyTown.exe' }
@@ -102,20 +112,24 @@ try {
 }
 finally { $arch.Dispose() }
 
-# Refresh local TownTrackmaniaTracks runnable folder to match the release build
-$localPlay = Join-Path $repoRoot 'Builds\TownTrackmaniaTracks'
-if (Test-Path $localPlay) {
-    robocopy $stageDir $localPlay /MIR /R:3 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
-    if ($LASTEXITCODE -ge 8) { throw "robocopy to Builds\TownTrackmaniaTracks failed: $LASTEXITCODE" }
+$localPlay = [System.IO.Path]::GetFullPath((Join-Path $repoRoot 'Builds\TownTrackmaniaTracks'))
+$buildsRoot = [System.IO.Path]::GetFullPath((Join-Path $repoRoot 'Builds')) + [System.IO.Path]::DirectorySeparatorChar
+if ((Test-Path $localPlay) -and $localPlay.StartsWith($buildsRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+    $hasOldExe = Test-Path (Join-Path $localPlay 'WackyTown.exe')
+    $isEmpty = ((Get-ChildItem -Force $localPlay | Measure-Object).Count -eq 0)
+    if ($hasOldExe -or $isEmpty) {
+        robocopy $stageDir $localPlay /MIR /R:3 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+        if ($LASTEXITCODE -ge 8) { throw "robocopy to Builds\TownTrackmaniaTracks failed: $LASTEXITCODE" }
+    }
 }
 
 $mb = [math]::Round((Get-Item $zipPath).Length / 1MB, 2)
-Write-Output "Packaged v$Version ($mb MB): $zipPath"
+Write-Output "Packaged v$Version from $builtCommit ($mb MB): $zipPath"
 Write-Output "SHA-256 ($shaPath): $hash"
 
 if ($Publish) {
     if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
         throw 'GitHub CLI (gh) is not installed. Upload WackyTown-win-x64.zip and WackyTown-win-x64.zip.sha256 at https://github.com/jaserand-1985/WackyTownUnity/releases/new'
     }
-    gh release create "v$Version" $zipPath $shaPath --repo jaserand-1985/WackyTownUnity --title "Wacky Town v$Version" --generate-notes
+    gh release create "v$Version" $zipPath $shaPath --repo jaserand-1985/WackyTownUnity --target $builtCommit --title "Wacky Town v$Version" --generate-notes
 }

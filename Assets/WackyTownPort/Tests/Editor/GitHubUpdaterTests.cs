@@ -24,7 +24,32 @@ namespace WackyTown.Tests
         }
 
         [Test]
-        public void ParseReleasePicksWindowsZipDigestAndCompanionHash()
+        public void ResolveInstallDirectoryAndValidateTargetNeverSelectParentFolder()
+        {
+            string tempDir = Path.Combine(Path.GetTempPath(), "wt_path_test_" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                string parent = Path.Combine(tempDir, "Documents");
+                string gameDir = Path.Combine(parent, "WackyTown");
+                string dataDir = Path.Combine(gameDir, "WackyTown_Data");
+                Directory.CreateDirectory(dataDir);
+                File.WriteAllText(Path.Combine(gameDir, "WackyTown.exe"), "exe");
+                File.WriteAllText(Path.Combine(parent, "KeepMe.txt"), "safe");
+
+                Assert.AreEqual(gameDir, GitHubUpdater.ResolveInstallDirectory(dataDir));
+                Assert.AreEqual(gameDir, GitHubUpdater.ResolveInstallDirectory(dataDir + Path.DirectorySeparatorChar));
+                Assert.IsTrue(GitHubUpdater.ValidateInstallTarget(gameDir, "WackyTown.exe"));
+                Assert.IsFalse(GitHubUpdater.ValidateInstallTarget(parent, "WackyTown.exe"));
+                Assert.IsFalse(GitHubUpdater.ValidateInstallTarget(Path.GetPathRoot(tempDir), "WackyTown.exe"));
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
+            }
+        }
+
+        [Test]
+        public void ParseReleaseRequiresChecksumAndPicksWindowsZip()
         {
             const string sample = @"{
               ""tag_name"": ""v0.3.0"",
@@ -41,7 +66,7 @@ namespace WackyTown.Tests
                   ""name"": ""WackyTown-win-x64.zip"",
                   ""browser_download_url"": ""https://example.invalid/WackyTown-win-x64.zip"",
                   ""digest"": ""sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"",
-                  ""size"": 129753429
+                  ""size"": 129765913
                 },
                 {
                   ""name"": ""WackyTown-win-x64.zip.sha256"",
@@ -60,6 +85,29 @@ namespace WackyTown.Tests
             Assert.AreEqual("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", rel.ExpectedSha256);
             Assert.AreEqual("https://example.invalid/WackyTown-win-x64.zip.sha256", rel.Sha256Url);
 
+            // Fail closed when release lacks both digest and companion .sha256 asset
+            const string noChecksum = @"{
+              ""tag_name"": ""v0.3.0"",
+              ""html_url"": ""https://example.invalid/rel"",
+              ""draft"": false,
+              ""prerelease"": false,
+              ""assets"": [
+                {
+                  ""name"": ""WackyTown-win-x64.zip"",
+                  ""browser_download_url"": ""https://example.invalid/WackyTown-win-x64.zip"",
+                  ""size"": 129765913
+                }
+              ]
+            }";
+            Assert.IsNull(GitHubUpdater.ParseRelease(noChecksum, "0.2.0"));
+
+            // Companion checksum download text fails closed on empty/garbage
+            var companion = new GitHubUpdater.ReleaseInfo();
+            Assert.IsFalse(GitHubUpdater.TryApplyChecksumText(companion, null));
+            Assert.IsFalse(GitHubUpdater.TryApplyChecksumText(companion, "not-a-hash"));
+            Assert.IsTrue(GitHubUpdater.TryApplyChecksumText(companion, "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef *WackyTown-win-x64.zip"));
+            Assert.AreEqual("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", companion.ExpectedSha256);
+
             // Equal or draft/prerelease versions are ignored
             Assert.IsNull(GitHubUpdater.ParseRelease(sample, "0.3.0"));
             Assert.IsNull(GitHubUpdater.ParseRelease(sample.Replace("\"draft\": false", "\"draft\": true"), "0.2.0"));
@@ -77,7 +125,6 @@ namespace WackyTown.Tests
                 string fakeExe = Path.Combine(nested, "WackyTown.exe");
                 File.WriteAllText(fakeExe, "wacky-town-test");
 
-                // Known SHA-256 of UTF-8 "wacky-town-test"
                 using (var sha = System.Security.Cryptography.SHA256.Create())
                 {
                     byte[] h = sha.ComputeHash(File.ReadAllBytes(fakeExe));
@@ -96,10 +143,13 @@ namespace WackyTown.Tests
         }
 
         [Test]
-        public void BuildApplyScriptIncludesWaitRobocopyAndRelaunch()
+        public void BuildApplyScriptIncludesSafetyGuardsWaitRobocopyAndRelaunch()
         {
             string script = GitHubUpdater.BuildApplyScript(12345, @"C:\Temp\Stage", @"C:\Games\WackyTown", "WackyTown.exe");
             Assert.IsTrue(script.Contains("$waitPid = 12345"));
+            Assert.IsTrue(script.Contains("Refusing to mirror into a drive root"));
+            Assert.IsTrue(script.Contains("Staged update is missing game files"));
+            Assert.IsTrue(script.Contains("Destination is not an existing WackyTown install folder"));
             Assert.IsTrue(script.Contains("robocopy $stage $dest /MIR"));
             Assert.IsTrue(script.Contains("Start-Process -FilePath $exe"));
             Assert.IsTrue(script.Contains("WackyTown.exe"));

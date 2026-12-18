@@ -4,14 +4,15 @@ using System.IO;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Networking;
 
 namespace WackyTown.Game
 {
     // Checks GitHub Releases once on standalone Windows startup and, when a newer release exists and the player clicks
-    // "Update vX.Y.Z", downloads the release archive into %TEMP%, checks its SHA-256 hash, launches a detached
-    // PowerShell updater to mirror the files after this process exits, and relaunches WackyTown.exe.
+    // "Update vX.Y.Z", downloads the release archive into %TEMP%, fails closed unless SHA-256 matches, verifies and
+    // extracts off the main thread, launches a detached PowerShell updater targeting the exact game folder, and relaunches.
     public sealed class GitHubUpdater : IDisposable
     {
         public const string Owner = "jaserand-1985";
@@ -44,15 +45,34 @@ namespace WackyTown.Game
             public GitHubAsset[] assets;
         }
 
-        enum State { Idle, Checking, Available, DownloadingZip, DownloadingHash, Applying, Failed }
+        enum State { Idle, Checking, Available, DownloadingZip, DownloadingHash, Preparing, Applying, Failed }
 
         State state;
         ReleaseInfo available;
         UnityWebRequestAsyncOperation op;
+        Task<(bool ok, string label, string detail, string stageDir)> prepTask;
         string workDir, zipPath;
         int lastPct = -1;
 
         public Action<string, bool> OnUiChanged;
+
+        public static string ResolveInstallDirectory(string dataPath)
+        {
+            if (string.IsNullOrWhiteSpace(dataPath)) return null;
+            string trimmed = dataPath.TrimEnd('\\', '/');
+            if (string.IsNullOrEmpty(trimmed)) return null;
+            return Path.GetDirectoryName(trimmed);
+        }
+
+        public static bool ValidateInstallTarget(string installDir, string exeName)
+        {
+            if (string.IsNullOrWhiteSpace(installDir) || string.IsNullOrWhiteSpace(exeName)) return false;
+            string trimmed = installDir.TrimEnd('\\', '/');
+            if (string.IsNullOrEmpty(trimmed) || string.IsNullOrEmpty(Path.GetDirectoryName(trimmed))) return false;
+            if (!Directory.Exists(trimmed)) return false;
+            return File.Exists(Path.Combine(trimmed, exeName)) &&
+                   Directory.Exists(Path.Combine(trimmed, "WackyTown_Data"));
+        }
 
         public static bool ParseVersion(string raw, out Version version)
         {
@@ -123,6 +143,7 @@ namespace WackyTown.Game
                     break;
                 }
             }
+            if (string.IsNullOrEmpty(expectedHash) && string.IsNullOrEmpty(hashUrl)) return null;
 
             return new ReleaseInfo
             {
@@ -137,6 +158,15 @@ namespace WackyTown.Game
                 ExpectedSha256 = expectedHash,
                 Sha256Url = hashUrl
             };
+        }
+
+        public static bool TryApplyChecksumText(ReleaseInfo info, string rawChecksumText)
+        {
+            if (info == null) return false;
+            string token = ExtractSha256Token(rawChecksumText);
+            if (string.IsNullOrEmpty(token)) return false;
+            info.ExpectedSha256 = token;
+            return true;
         }
 
         public static string ExtractSha256Token(string text)
@@ -186,29 +216,34 @@ namespace WackyTown.Game
             return null;
         }
 
-        public static string BuildApplyScript(int waitPid, string stageDir, string installDir, string exeName)
+        public static string BuildApplyScript(int waitPid, string stageDir, string installDir, string exeName, bool relaunch = true)
         {
             string Esc(string v) => (v ?? "").Replace("'", "''");
-            return string.Join("\r\n", new[]
+            var lines = new System.Collections.Generic.List<string>
             {
                 "$ErrorActionPreference = 'Stop'",
                 $"$waitPid = {waitPid}",
                 $"$stage = '{Esc(stageDir)}'",
                 $"$dest = '{Esc(installDir)}'",
-                $"$exe = Join-Path $dest '{Esc(exeName)}'",
+                $"$exeName = '{Esc(exeName)}'",
+                "$exe = Join-Path $dest $exeName",
+                "if (-not (Split-Path -Parent ($dest.TrimEnd('\\', '/')))) { throw 'Refusing to mirror into a drive root.' }",
+                "if (-not (Test-Path (Join-Path $stage $exeName)) -or -not (Test-Path (Join-Path $stage 'WackyTown_Data'))) { throw 'Staged update is missing game files.' }",
+                "if (-not (Test-Path (Join-Path $dest $exeName)) -or -not (Test-Path (Join-Path $dest 'WackyTown_Data'))) { throw 'Destination is not an existing WackyTown install folder.' }",
                 "for ($i = 0; $i -lt 120; $i++) {",
-                "  if (-not (Get-Process -Id $waitPid -ErrorAction SilentlyContinue)) { break }",
+                "  if ($waitPid -le 0 -or -not (Get-Process -Id $waitPid -ErrorAction SilentlyContinue)) { break }",
                 "  Start-Sleep -Milliseconds 250",
                 "}",
                 "robocopy $stage $dest /MIR /R:8 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null",
-                "if ($LASTEXITCODE -ge 8) { throw \"robocopy failed with exit code $LASTEXITCODE\" }",
-                "Start-Process -FilePath $exe -WorkingDirectory $dest",
-                "$workRoot = Split-Path -Parent $stage",
-                "if ($workRoot -and (Test-Path $workRoot)) {",
-                "  Start-Sleep -Milliseconds 500",
-                "  Remove-Item -Path $workRoot -Recurse -Force -ErrorAction SilentlyContinue",
-                "}"
-            });
+                "if ($LASTEXITCODE -ge 8) { throw \"robocopy failed with exit code $LASTEXITCODE\" }"
+            };
+            if (relaunch) lines.Add("Start-Process -FilePath $exe -WorkingDirectory $dest");
+            lines.Add("$workRoot = Split-Path -Parent $stage");
+            lines.Add("if ($workRoot -and (Test-Path $workRoot)) {");
+            lines.Add("  Start-Sleep -Milliseconds 500");
+            lines.Add("  Remove-Item -Path $workRoot -Recurse -Force -ErrorAction SilentlyContinue");
+            lines.Add("}");
+            return string.Join("\r\n", lines);
         }
 
         public void StartCheck(bool skip)
@@ -225,7 +260,13 @@ namespace WackyTown.Game
         public void BeginUpdate()
         {
             if (state != State.Available || available == null) return;
-            string installDir = Path.GetDirectoryName(Path.GetDirectoryName(Application.dataPath));
+            string exeName = CurrentExeName();
+            string installDir = ResolveInstallDirectory(Application.dataPath);
+            if (!ValidateInstallTarget(installDir, exeName))
+            {
+                Fail("Invalid Install", "Install folder validation failed for dataPath: " + Application.dataPath);
+                return;
+            }
             if (!CanWriteToDirectory(installDir))
             {
                 Application.OpenURL(available.HtmlUrl);
@@ -249,6 +290,25 @@ namespace WackyTown.Game
 
         public void Poll()
         {
+            if (state == State.Preparing && prepTask != null)
+            {
+                if (!prepTask.IsCompleted) return;
+                Task<(bool ok, string label, string detail, string stageDir)> finished = prepTask;
+                prepTask = null;
+                if (finished.IsFaulted)
+                {
+                    Fail("Update Failed", finished.Exception?.GetBaseException().Message ?? "Background preparation error.");
+                    return;
+                }
+                var res = finished.Result;
+                if (!res.ok)
+                {
+                    Fail(res.label, res.detail);
+                    return;
+                }
+                LaunchApplyAndQuit(res.stageDir);
+                return;
+            }
             if (op == null) return;
             if (state == State.Checking)
             {
@@ -278,27 +338,37 @@ namespace WackyTown.Game
                 req.Dispose();
                 op = null;
                 if (!ok) { Fail("Download Failed", err); return; }
-                if (!string.IsNullOrEmpty(available.ExpectedSha256) || string.IsNullOrEmpty(available.Sha256Url))
+                if (!string.IsNullOrEmpty(available.ExpectedSha256))
                 {
-                    VerifyExtractAndLaunch();
+                    BeginVerifyAndExtract();
+                    return;
+                }
+                if (string.IsNullOrEmpty(available.Sha256Url))
+                {
+                    Fail("Checksum Missing", "Release did not provide a SHA-256 checksum.");
                     return;
                 }
                 UnityWebRequest hreq = BuildGet(available.Sha256Url);
                 hreq.timeout = 20;
                 op = hreq.SendWebRequest();
                 state = State.DownloadingHash;
-                Notify("Verifying...", false);
+                Notify("Checking Hash...", false);
                 return;
             }
             if (state == State.DownloadingHash)
             {
                 if (!op.isDone) return;
                 UnityWebRequest req = op.webRequest;
-                if (req.result == UnityWebRequest.Result.Success)
-                    available.ExpectedSha256 = ExtractSha256Token(req.downloadHandler.text);
+                bool ok = req.result == UnityWebRequest.Result.Success && TryApplyChecksumText(available, req.downloadHandler.text);
+                string err = req.error;
                 req.Dispose();
                 op = null;
-                VerifyExtractAndLaunch();
+                if (!ok)
+                {
+                    Fail("Checksum Failed", string.IsNullOrEmpty(err) ? "Could not parse release .sha256 checksum." : err);
+                    return;
+                }
+                BeginVerifyAndExtract();
             }
         }
 
@@ -310,30 +380,52 @@ namespace WackyTown.Game
                 op.webRequest.Dispose();
             }
             op = null;
+            prepTask = null;
         }
 
-        void VerifyExtractAndLaunch()
+        void BeginVerifyAndExtract()
+        {
+            string expected = available != null ? available.ExpectedSha256 : null;
+            if (string.IsNullOrEmpty(expected))
+            {
+                Fail("Checksum Missing", "Release checksum is empty.");
+                return;
+            }
+            state = State.Preparing;
+            Notify("Verifying & Extracting...", false);
+            string localZip = zipPath;
+            string extractDir = Path.Combine(workDir, "extracted");
+            prepTask = Task.Run(() =>
+            {
+                try
+                {
+                    if (!VerifySha256(localZip, expected))
+                        return (false, "Hash Mismatch", "Downloaded zip SHA-256 did not match release checksum.", null);
+                    ZipFile.ExtractToDirectory(localZip, extractDir);
+                    string stageDir = FindExtractedAppRoot(extractDir);
+                    if (string.IsNullOrEmpty(stageDir))
+                        return (false, "Invalid Archive", "WackyTown.exe not found inside update archive.", null);
+                    return (true, (string)null, (string)null, stageDir);
+                }
+                catch (Exception e)
+                {
+                    return (false, "Update Failed", e.Message, null);
+                }
+            });
+        }
+
+        void LaunchApplyAndQuit(string stageDir)
         {
             state = State.Applying;
             try
             {
-                if (!string.IsNullOrEmpty(available.ExpectedSha256) && !VerifySha256(zipPath, available.ExpectedSha256))
+                string exeName = CurrentExeName();
+                string installDir = ResolveInstallDirectory(Application.dataPath);
+                if (!ValidateInstallTarget(installDir, exeName))
                 {
-                    Fail("Hash Mismatch", "Downloaded zip SHA-256 did not match release checksum.");
+                    Fail("Invalid Install", "Install folder validation failed for dataPath: " + Application.dataPath);
                     return;
                 }
-                Notify("Extracting...", false);
-                string extractDir = Path.Combine(workDir, "extracted");
-                ZipFile.ExtractToDirectory(zipPath, extractDir);
-                string stageDir = FindExtractedAppRoot(extractDir);
-                if (string.IsNullOrEmpty(stageDir))
-                {
-                    Fail("Invalid Archive", "WackyTown.exe not found inside update archive.");
-                    return;
-                }
-                string installDir = Path.GetDirectoryName(Path.GetDirectoryName(Application.dataPath));
-                string exeName = Path.GetFileName(Process.GetCurrentProcess().MainModule.FileName);
-                if (string.IsNullOrEmpty(exeName)) exeName = "WackyTown.exe";
                 string scriptPath = Path.Combine(workDir, "apply-update.ps1");
                 File.WriteAllText(scriptPath, BuildApplyScript(Process.GetCurrentProcess().Id, stageDir, installDir, exeName), Encoding.UTF8);
 
@@ -350,6 +442,19 @@ namespace WackyTown.Game
             catch (Exception e)
             {
                 Fail("Update Failed", e.Message);
+            }
+        }
+
+        static string CurrentExeName()
+        {
+            try
+            {
+                string exeName = Path.GetFileName(Process.GetCurrentProcess().MainModule.FileName);
+                return string.IsNullOrEmpty(exeName) ? "WackyTown.exe" : exeName;
+            }
+            catch
+            {
+                return "WackyTown.exe";
             }
         }
 
