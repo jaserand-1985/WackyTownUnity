@@ -1,6 +1,6 @@
 # Wacky Town Unity
 
-Unity **6000.7.0f1** (URP **17.7.0**) Windows & cross-platform driving game (`v0.2.1`) built in plush fabric & canyon aesthetics. See [CHANGELOG.md](CHANGELOG.md) for full release history.
+Unity **6000.7.0f1** (URP **17.7.0**) Windows & cross-platform driving game (`v0.2.2`) built in plush fabric & canyon aesthetics. See [CHANGELOG.md](CHANGELOG.md) for full release history.
 
 ## Opening & Running
 
@@ -27,7 +27,7 @@ Windows standalone builds check [`https://api.github.com/repos/jaserand-1985/Wac
 
 To package a new release archive locally:
 ```powershell
-.\tools\Package-Release.ps1 -Version 0.2.1
+.\tools\Package-Release.ps1 -Version 0.2.2
 ```
 Upload `WackyTown-win-x64.zip` and `WackyTown-win-x64.zip.sha256` from `Builds\Releases\v0.2.0\` to a matching GitHub Release (`tag v0.2.0`).
 

@@ -1,5 +1,10 @@
 # Wacky Town Changelog
 
+## v0.2.2 (2026-12-18)
+
+### HUD & Graphics Settings
+- **In-Game FPS Counter Fix (`MenuView.cs`, `ScenicGraphics.cs`):** Moved the FPS counter onto a dedicated non-raycast overlay canvas (`FPS Overlay`, sorting order `35`, safe-area top-center) so hiding menus on drive launch (`HideAll()`) no longer hides the FPS counter during Joyride, Checkpoint Race, Beat the Clock, or Stunt Park. Also enabled the FPS counter toggle in Unity Editor Play Mode without dirtying URP assets, with regression coverage in `FpsCounterTests.cs`.
+
 ## v0.2.1 (2026-12-18)
 
 ### Shader & Direct3D 12 PSO Precompilation

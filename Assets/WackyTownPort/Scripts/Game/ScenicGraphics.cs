@@ -54,11 +54,12 @@ namespace WackyTown.Game
         }
         public static void Apply(string preview=null)
         {
-            // Never dirty a project asset in the editor.
-            if(Application.isEditor || !(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset pipeline)) return;
             string tier=preview??Tier;
             ActiveTier=tier;
             int Index(int i) => Pick(i,tier,preview!=null);
+            Counter=Index(5)>0;
+            // Never dirty a project asset in the editor.
+            if(Application.isEditor || !(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset pipeline)) return;
             pipeline.renderScale=new[]{.7f,.85f,1f,1.15f}[Index(0)];
             pipeline.msaaSampleCount=1<<Index(1);
             pipeline.shadowDistance=60*Index(2);
@@ -75,7 +76,6 @@ namespace WackyTown.Game
                     bloom.active=Index(4)>0;
                     glow=bloom.active;
                 }
-            Counter=Index(5)>0;
             Debug.Log($"[Scenic] {Device} {tier} scale={pipeline.renderScale:F2} samples={pipeline.msaaSampleCount} shadows={pipeline.shadowDistance} AO={shade} bloom={glow}");
         }
     }

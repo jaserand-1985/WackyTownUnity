@@ -85,18 +85,31 @@ namespace WackyTown.Game
         public Action OnGraphicsPage;
         public bool Advanced;
         readonly TMPro.TextMeshProUGUI pageTitle, pageToggle, pageNote, counter;
+        readonly GameObject counterRoot;
         float fpsElapsed;
         int fpsFrames;
+        public bool CounterVisible => counterRoot != null && counterRoot.activeInHierarchy;
+        public string CounterText => counter != null ? counter.text : null;
+        public void DestroyCanvases()
+        {
+            if (root != null) UnityEngine.Object.DestroyImmediate(root);
+            if (counterRoot != null) UnityEngine.Object.DestroyImmediate(counterRoot);
+        }
         public void CountFrame(float dt)
         {
-            if(counter.gameObject.activeSelf!=ScenicGraphics.Counter) counter.gameObject.SetActive(ScenicGraphics.Counter);
-            if(!ScenicGraphics.Counter) return;
+            bool show = ScenicGraphics.Counter;
+            if (counterRoot.activeSelf != show)
+            {
+                counterRoot.SetActive(show);
+                if (!show) { fpsElapsed = 0f; fpsFrames = 0; }
+            }
+            if (!show) return;
             fpsFrames++;
-            fpsElapsed+=dt;
-            if(fpsElapsed<.5f) return;
-            counter.text=Mathf.RoundToInt(fpsFrames/fpsElapsed)+" FPS";
-            fpsElapsed=0;
-            fpsFrames=0;
+            fpsElapsed += dt;
+            if (fpsElapsed < .5f) return;
+            counter.text = Mathf.RoundToInt(fpsFrames / fpsElapsed) + " FPS";
+            fpsElapsed = 0f;
+            fpsFrames = 0;
         }
         public Action OnSettings;                // Settings, from the title or from the pause menu
         public Action<string, string> OnSetting; // a choice picked on the settings: the setting's key, then the choice
@@ -393,9 +406,12 @@ namespace WackyTown.Game
                 paper,ink,"Graphics options",38,()=>OnGraphicsPage?.Invoke(),44f);
             pageToggle=toggle.GetComponentInChildren<TMPro.TextMeshProUGUI>();
             UiKit.MakeButton(settingsPanel,"Settings done",new Vector2(277,-425),new Vector2(320,88),red,white,"Done",44,Back,44f);
-            counter=UiKit.Headline(UiKit.MakeText(top,"Frame rate",new Vector2(.5f,1),new Vector2(0,-28),new Vector2(230,46),
-                28,TMPro.TextAlignmentOptions.Center,white));
-            counter.gameObject.SetActive(false);
+            counterRoot = UiKit.MakeCanvas("FPS Overlay", 35, true, false);
+            Transform counterSafe = UiKit.MakeSafeGroup(counterRoot.transform, "FPS safe area").transform;
+            counter = UiKit.Headline(UiKit.MakeText(counterSafe, "Frame rate", new Vector2(.5f, 1), new Vector2(0, -28), new Vector2(230, 46),
+                28, TMPro.TextAlignmentOptions.Center, white));
+            counter.raycastTarget = false;
+            counterRoot.SetActive(false);
 
             HideAll();
         }
