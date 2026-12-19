@@ -53,6 +53,11 @@ namespace WackyTown.Game
         public static void StartOrTrace()
         {
             if (Application.isEditor || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
+#if !UNITY_STANDALONE
+            // Captured on PC DX12, so warmup is standalone-only. On Android the warmup job crashes at launch
+            // (SIGSEGV on Unity Job.Worker threads), so the Android build skips it.
+            return;
+#else
             if (tracing || warmupPending || warmupLogged) return;
 
             string tracePath = TracePathFromArgs(Environment.GetCommandLineArgs());
@@ -90,6 +95,7 @@ namespace WackyTown.Game
             warmupTimer.Stop();
             warmupLogged = true;
             Debug.Log($"[ShaderWarmup] ready source=SVC shaders={(svc != null ? svc.shaderCount : 0)} variants={(svc != null ? svc.variantCount : 0)} parallel={SystemInfo.supportsParallelPSOCreation} elapsed={warmupTimer.Elapsed.TotalMilliseconds:F1}ms");
+#endif
         }
 
         // Polls background PSO warmup each frame and logs readiness as soon as it finishes.
