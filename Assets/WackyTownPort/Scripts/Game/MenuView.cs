@@ -193,8 +193,8 @@ namespace WackyTown.Game
             UiKit.MakeIconButton(settingsCorner, "Settings", "gear", Vector2.zero, new Vector2(280f, 88f), teal, white, "Settings", 40,
                                  () => { if (OnSettings != null) OnSettings(); }, 44f);
             UiKit.Motion(settingsCorner.gameObject, new Vector2(0f, -140f), 0.55f, 0.45f);
-#if UNITY_STANDALONE
-            // a computer's game quits from its title; a phone's is closed by the phone
+#if UNITY_STANDALONE || UNITY_ANDROID
+            // a computer's and an Android phone's game quits from its title; an iPhone's is closed by the phone, as Apple expects
             RectTransform quitCorner = UiKit.MakeHolder(titleSafe, "Quit corner", BottomLeft, BottomLeft, new Vector2(40f, 40f), new Vector2(220f, 88f));
             UiKit.MakeIconButton(quitCorner, "Quit", "cross", Vector2.zero, new Vector2(220f, 88f), cream, ink, "Quit", 40, Application.Quit, 44f);
             UiKit.Motion(quitCorner.gameObject, new Vector2(0f, -140f), 0.6f, 0.45f);
