@@ -13,6 +13,7 @@ namespace WackyTown.Driving
         void Toast(string text);
         void Sparkle(double x, double y, double z, int n, string colour);
         void Coin();
+        void Collect(double x, double y, double z);   // a golden button was found: its coin flies to the HUD's counter
         void ShowButtons(IList<JoyButton> buttons, double seconds);
         void HideMarks();
         void ResetChase(Car car);
@@ -889,6 +890,7 @@ namespace WackyTown.Driving
 
         public void Sparkle(double x, double y, double z, int n, string colour) { view.Sparkle(x, y, z, n, colour); }
         public void Coin() { view.Coin(); }
+        public void Collect(double x, double y, double z) { view.Collect(x, y, z); }
         public ITownSound Sounds { get { return view.Sounds; } }
         public void ShowButtons(IList<JoyButton> buttons, double seconds) { view.ShowButtons(buttons, seconds); }
         public void HideMarks() { view.HideMarks(); }

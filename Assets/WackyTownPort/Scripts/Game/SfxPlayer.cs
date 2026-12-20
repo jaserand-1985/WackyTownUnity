@@ -163,5 +163,6 @@ namespace WackyTown.Game
         public void Horn(string type) { player.Do(s => s.Horn(type)); }
         public void Showcase(string type) { player.Do(s => s.Showcase(type)); }
         public void Click() { player.Do(s => s.Click()); }
+        public void Spook() { player.Do(s => s.Spook()); }
     }
 }

@@ -29,6 +29,7 @@ namespace WackyTown.Game
         readonly GitHubUpdater updater = new GitHubUpdater();
 #endif
         string mode = "joyride";     // what the player picked: "joyride", "race" or "clock"
+        JoyrideStarts.Start joyrideStart = JoyrideStarts.Start.WackyTown; // the town a joyride starts in, from the start list
         string courseId;             // the course of a race or of Beat the Clock: a town course's id, or a stunt track's
         bool stuntCourse;            // the course is one of the Stunt Park's tracks
         bool stuntTab;               // the course list shows the Stunt Park (kept between visits, as ui.js does)
@@ -181,7 +182,7 @@ namespace WackyTown.Game
         void PickMode(string picked)
         {
             mode = picked;
-            if (mode == "joyride") ShowGarage();
+            if (mode == "joyride") ShowStarts();
             else ShowCourses();
         }
 
@@ -209,6 +210,15 @@ namespace WackyTown.Game
             menu.ShowCourses(mode == "clock" ? "Beat the Clock" : "Checkpoint Race", stuntTab, lines, TownCourses.All().Length, StuntCourses.All().Length);
         }
 
+        // The joyride's start list: the towns a drive can begin in (JoyrideStarts), on the course list's cards. Picking one goes on to the garage.
+        void ShowStarts()
+        {
+            Current = Screen.Courses;
+            var lines = new List<string>();
+            foreach (JoyrideStarts.Start s in JoyrideStarts.All) lines.Add(StartLine(s));
+            menu.ShowStarts("Joyride", lines, "Pick the town to start in");
+        }
+
         // The course list's tab: the town's courses, or the Stunt Park's tracks. The choice is kept for the next visit.
         void ShowCourseTab(bool stunt)
         {
@@ -219,6 +229,13 @@ namespace WackyTown.Game
 
         void PickCourse(int index)
         {
+            if (mode == "joyride")
+            {
+                if (index < 0 || index >= JoyrideStarts.All.Length) return;
+                joyrideStart = JoyrideStarts.All[index];
+                ShowGarage();
+                return;
+            }
             if (index < 0 || index >= listedIds.Count) return;
             courseId = listedIds[index];
             stuntCourse = stuntTab;
@@ -238,7 +255,7 @@ namespace WackyTown.Game
             if (Current == Screen.Garage)
             {
                 view.EndShowcase();
-                if (mode == "joyride") ToTitle();
+                if (mode == "joyride") ShowStarts();
                 else ShowCourses();
             }
             else if (Current == Screen.Courses)
@@ -260,7 +277,7 @@ namespace WackyTown.Game
             menu.HideAll();
             view.PlayerCar = car;
             RaceKind kind = mode == "clock" ? RaceKind.Clock : RaceKind.Race;
-            if (mode == "joyride") view.PlayJoyride();
+            if (mode == "joyride") view.PlayJoyride(joyrideStart);
             else if (stuntCourse) view.PlayStunt(courseId, kind);
             else view.PlayRace(courseId, kind);
         }
@@ -488,6 +505,12 @@ namespace WackyTown.Game
         }
 
         // ---- the courses
+
+        // A start's card: the town's name, a line on the way there, and which road it is on (the same three lines as a course card).
+        string StartLine(JoyrideStarts.Start s)
+        {
+            return "<b>" + JoyrideStarts.Name(s) + "</b>\n<size=70%>" + JoyrideStarts.Blurb(s) + "</size>\n<size=62%>" + JoyrideStarts.Meta(s) + "</size>";
+        }
 
         // A town course's card: its name and blurb, its checkpoints (and its clock), and the player's best time and win.
         string CourseLine(TownCourse c)

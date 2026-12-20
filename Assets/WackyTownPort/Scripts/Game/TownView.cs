@@ -248,7 +248,10 @@ namespace WackyTown.Game
             game.PlayerType = PlayerCar;
             focus = follow;
             SetChase(true);
+            hud.ResetCoins(); // the last run's coins still in flight go; the counter starts at the buttons already found
             game.StartJoyride();
+            high?.ResetGhosts(); // a new drive starts with no ghost hunting
+            if (joyrideStart != JoyrideStarts.Start.WackyTown) GoTo(joyrideStart); // the town picked on the start list
             game.Later(7, () =>
             {
                 if (game.Mode!=null && game.Player!=null && Math.Abs(game.Player.Pos.X)<300 && Math.Abs(game.Player.Pos.Z)<300)
@@ -259,10 +262,53 @@ namespace WackyTown.Game
             if (sound != null) sound.Do(s => s.MusicVolume(0.22)); // main.js startMode: the joyride's music
         }
 
-        // The front end's start of the joyride (FrontEnd.Launch).
-        public void PlayJoyride()
+        // The town the joyride starts in, as the start list (FrontEnd) picked it. Wacky Town is where a drive begins anyway.
+        JoyrideStarts.Start joyrideStart;
+
+        // The front end's start of the joyride (FrontEnd.Launch), in the town the player picked.
+        public void PlayJoyride(JoyrideStarts.Start start = JoyrideStarts.Start.WackyTown)
         {
+            joyrideStart = start;
             StartJoyride();
+        }
+
+        // Puts the car in one of the joyride's towns (JoyrideStarts), by the moves the drive keys make: East Valley and West Pass at once, and
+        // the north trips on the road as it is built (AdvanceNorth). The start list and the keys both use it.
+        void GoTo(JoyrideStarts.Start spot)
+        {
+            switch (spot)
+            {
+                case JoyrideStarts.Start.EastValley:
+                    CancelNorth();
+                    PlaceOnValleyRoad(316);
+                    Toast("East Valley to Sunset Cove");
+                    break;
+                case JoyrideStarts.Start.PineFalls:
+                    CancelNorth();
+                    PlaceWest(316);
+                    Toast("West Pass to Pine Falls");
+                    break;
+                case JoyrideStarts.Start.SkylinePass:
+                    RequestNorth(316, "Skyline Pass to Juniper Ridge and Summit City");
+                    break;
+                case JoyrideStarts.Start.ChristmasTown:
+                    RequestNorth(HighRoute.NoelStart, "Christmas Town   /   Follow the road to the market");
+                    break;
+                case JoyrideStarts.Start.FrightlightHollow:
+                    RequestNorth(5742, "Frightlight Hollow   /   Straight past the market turn");
+                    break;
+            }
+        }
+
+        // The Hollow's ghosts that the car runs into hunt it (HighArt.Hunt). A hunter moans now and then, which is the spooky sound.
+        void HollowChase(float dt)
+        {
+            if (high == null || game.Player == null) return;
+            Car c = game.Player;
+            var at = new Vector3((float)c.Pos.X, (float)c.Pos.Y, (float)-c.Pos.Z);                   // the game's frame has z minus Unity's
+            var forward = new Vector3((float)Math.Sin(c.Heading), 0f, (float)-Math.Cos(c.Heading)); // the car's nose
+            int moans = high.Hunt(dt, scenerySeconds, at, forward, (float)Math.Abs(c.Speed));
+            for (int i = 0; i < moans; i++) townSound?.Spook();
         }
 
         // The town race (TownGame.StartRace) on a course of the town, with its rivals, its gates and balloons, its HUD and its results. It
@@ -862,31 +908,27 @@ namespace WackyTown.Game
             if (!paused && !resultsShown && game.Mode != null && game.Player != null &&
                 game.Player.WreckT <= 0 && !game.Player.Sunk && DriveInput.PressedThisFrame(KeyCode.V))
             {
-                CancelNorth();
-                PlaceOnValleyRoad(316);
-                Toast("East Valley to Sunset Cove");
+                GoTo(JoyrideStarts.Start.EastValley);
             }
             if (!paused && !resultsShown && game.Mode != null && game.Player != null &&
                 game.Player.WreckT<=0 && !game.Player.Sunk && DriveInput.PressedThisFrame(KeyCode.B))
             {
-                CancelNorth();
-                PlaceWest(316);
-                Toast("West Pass to Pine Falls");
+                GoTo(JoyrideStarts.Start.PineFalls);
             }
             if(!paused && !resultsShown && game.Mode!=null && game.Player!=null &&
                game.Player.WreckT<=0 && !game.Player.Sunk && DriveInput.PressedThisFrame(KeyCode.M))
             {
-                RequestNorth(316,"Skyline Pass to Juniper Ridge and Summit City");
+                GoTo(JoyrideStarts.Start.SkylinePass);
             }
             if(!paused && !resultsShown && game.Mode!=null && game.Player!=null &&
                game.Player.WreckT<=0 && !game.Player.Sunk && DriveInput.PressedThisFrame(KeyCode.J))
             {
-                RequestNorth(HighRoute.NoelStart,"Christmas Town   /   Follow the road to the market");
+                GoTo(JoyrideStarts.Start.ChristmasTown);
             }
             if(!paused && !resultsShown && game.Player!=null && game.Mode!=null && game.Race==null &&
                game.Player.WreckT<=0 && !game.Player.Sunk && DriveInput.PressedThisFrame(KeyCode.K))
             {
-                RequestNorth(5742,"Frightlight Hollow   /   Straight past the market turn");
+                GoTo(JoyrideStarts.Start.FrightlightHollow);
             }
             AdvanceNorth();
             if(k.Horn && !paused && !resultsShown && game.Player!=null) HollowHorn();
@@ -896,6 +938,7 @@ namespace WackyTown.Game
             bool batRoost=Math.Abs(-car.Pos.Z-HighRoute.Yawn)<108;
             if(batRoost && !nearBats) Toast("Honk to wake the lint bats!");
             nearBats=batRoost;
+            if (!paused && !resultsShown) HollowChase(Math.Min(dt, 0.1f));
             bool approach=Math.Abs(-car.Pos.Z-HighRoute.NoelBridge)<112 && car.Pos.Y>488;
             if(approach && !nearNoelView && game.Mode!=null && !townChase.DriverView)
                 Toast("Stop near midspan for the Christmas Town view");
@@ -1863,6 +1906,17 @@ namespace WackyTown.Game
         public ITownSound Sounds { get { return townSound; } }
 
         public void Coin() { townSound?.Coin(); }
+
+        // ITownView: a golden button was found at a point in the town. Its coin flies from that point on the screen to the counter on the HUD.
+        // A point behind the camera starts from the bottom middle of the screen, and any other point is kept on the screen.
+        public void Collect(double x, double y, double z)
+        {
+            if (hud == null) return;
+            Camera cam = MainCamera;
+            Vector3 at = cam != null ? cam.WorldToScreenPoint(new Vector3((float)x, (float)y, (float)z)) : Vector3.zero;
+            if (cam == null || at.z < 0f) at = new Vector3(Screen.width * 0.5f, Screen.height * 0.25f, 0f);
+            hud.FlyCoin(new Vector2(Mathf.Clamp(at.x, 0f, Screen.width), Mathf.Clamp(at.y, 0f, Screen.height)));
+        }
 
         // The garage's car is shown with its engine, as main.js's showcase does; the menus' music sits at its level (main.js musicVolume).
         internal void EndShowcase() => sound?.Do(s=>s.EndShowcase());

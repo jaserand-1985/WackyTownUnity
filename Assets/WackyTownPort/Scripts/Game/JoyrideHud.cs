@@ -8,11 +8,11 @@ namespace WackyTown.Game
 {
     // The joyride's HUD in uGUI, drawn over the town. It follows ui.js: the score with the combo, the golden buttons and the best in
     // the top left, the speed in the top right in mph, the Fuzz with its stars and the bust
-    // meter under the score, up to four popups on the right that go after 1.5 s, the banner in the middle for 1.8 s, and the toast
-    // at the bottom for 3.2 s. The text is TextMeshPro, as the project's UI guidance asks. The pause and camera controls are
+    // meter under the score, up to four popups at the top right that go after 1.5 s, the banner at the top middle for 1.8 s, and the toast
+    // under the banner for 3.2 s. A golden button's coin flies to the counter. The text is TextMeshPro, as the project's UI guidance asks. The pause and camera controls are
     // (ui.js's #bPause and #bCam), in a row under the speed; the owner takes their taps with TakePause and TakeCamera.
     //
-    // The minimap is MinimapView, in the bottom left corner. The damage bar and the specials' bar (ui.js damageHud and abilityHud) sit at
+    // The minimap is MinimapView, in the top left corner, under the score. The damage bar and the specials' bar (ui.js damageHud and abilityHud) sit at
     // the bottom centre. The garage is a screen of its own (FrontEnd's Garage screen, ui.js garage), not part of this HUD.
     public sealed class JoyrideHud
     {
@@ -20,9 +20,14 @@ namespace WackyTown.Game
         const int MaxPopups = 4;
         const float BigLife = 1.8f;
         const float ToastLife = 3.2f;
-        const float ToastMaxWidth = 1100f;   // the tip's patch at its widest: clear of the minimap on the left and the popups on the right
+        const float ToastMaxWidth = 900f;   // the tip's patch at its widest, under the banner at the top middle
         const float ScoreLinesHeight = 200f, ScoreTwoLinesHeight = 148f;   // the score patch, for three lines and for two
         const float BustWidth = 300f;
+        const float BannerY = -64f, BannerCockpitY = -190f;   // the banner's top edge, from the top of the screen (the cockpit's bars sit at the top middle)
+        const float ToastY = -240f, ToastCockpitY = -300f;    // the tip's top edge, under the banner
+        const float PopupsY = -300f;                           // the popups' top edge, under the pause and camera buttons
+        const float CoinSize = 52f, CoinFlight = 0.75f, CoinArc = 90f;   // a found coin: its size, the seconds it takes to reach the counter, and how high it rises
+        const float CounterX = 150f, CounterY = 108f;          // the counter's word in the score patch, from the score's top left corner
 
         sealed class PopupLine
         {
@@ -31,10 +36,19 @@ namespace WackyTown.Game
             public float Left;
         }
 
+        // A coin on its way to the counter: its picture, where it began on the screen, and how far it has gone (0 to 1).
+        sealed class FlyingCoin
+        {
+            public RectTransform Pic;
+            public Vector2 From;
+            public float T;
+        }
+
         readonly GameObject root;
         readonly TMPro.TextMeshProUGUI scoreText, speedText, fuzzText, popupText, bigText, toastText;
         readonly UnityEngine.UI.Image bustBack, bustFill;
         readonly List<PopupLine> popups = new List<PopupLine>();
+        readonly List<FlyingCoin> coins = new List<FlyingCoin>();
         readonly List<MinimapMark> mapMarks = new List<MinimapMark>();
         MinimapView map;
         float bigLeft, toastLeft, blink;
@@ -80,16 +94,17 @@ namespace WackyTown.Game
                                 TMPro.TextAlignmentOptions.TopLeft);
             speedText = UiKit.UseDisplayFont(MakeText(top, "Speed", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-60, -44), new Vector2(300, 90), 64,
                                                       TMPro.TextAlignmentOptions.TopRight));
-            popupText = MakeText(top, "Popups", new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-48, 0), new Vector2(760, 420), 40,
-                                 TMPro.TextAlignmentOptions.MidlineRight);
-            bigText = UiKit.UseDisplayFont(MakeText(top, "Banner", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 120),
-                                                    new Vector2(1400, 160), 100, TMPro.TextAlignmentOptions.Center));
-            // the tip: on a dark felt patch at the bottom middle, under the special's bar, which grows to fit its words (two lines at most)
-            toastPatch = UiKit.MakeCard(top, "Toast patch", Patch, new Vector2(0.5f, 0), new Vector2(0, 26), new Vector2(ToastMaxWidth, 92),
+            popupText = MakeText(top, "Popups", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-48, PopupsY), new Vector2(520, 320), 30,
+                                 TMPro.TextAlignmentOptions.TopRight);
+            bigText = UiKit.UseDisplayFont(MakeText(top, "Banner", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, BannerY),
+                                                    new Vector2(1200, 110), 64, TMPro.TextAlignmentOptions.Center));
+            // the tip: on a dark felt patch at the top middle, under the banner, which grows to fit its words (two lines at most)
+            toastPatch = UiKit.MakeCard(top, "Toast patch", Patch, new Vector2(0.5f, 1f), new Vector2(0, ToastY), new Vector2(ToastMaxWidth, 92),
                                         PatchStitches, 30f, 8f);
             toastText = MakeText(toastPatch.transform, "Toast", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
-                                 new Vector2(ToastMaxWidth - 64f, 80f), 34, TMPro.TextAlignmentOptions.Center);
+                                 new Vector2(ToastMaxWidth - 64f, 80f), 28, TMPro.TextAlignmentOptions.Center);
             toastText.textWrappingMode = TMPro.TextWrappingModes.Normal;
+            ((RectTransform)toastPatch.transform).pivot = new Vector2(0.5f, 1f);
             toastPatch.gameObject.SetActive(false);
             bustBack = MakeBar(top, "Bust back", new Color(0.1f, 0.1f, 0.12f, 0.6f), new Vector2(BustWidth, 16));
             bustFill = MakeBar(top, "Bust fill", new Color(0.9f, 0.27f, 0.37f, 1f), new Vector2(0, 16));
@@ -229,7 +244,7 @@ namespace WackyTown.Game
                 : "";
             SetScoreLines(3);
             scoreText.text = "Score " + ((long)hud.Score).ToString(CultureInfo.InvariantCulture) + combo + "\n" +
-                             "Buttons " + hud.Buttons + "/" + hud.Of + "\n" +
+                             "Buttons " + System.Math.Max(0, hud.Buttons - coins.Count) + "/" + hud.Of + "\n" +
                              "Best " + ((long)hud.Best).ToString(CultureInfo.InvariantCulture);
             speedText.text = SpeedText(speed);
 
@@ -257,10 +272,9 @@ namespace WackyTown.Game
         {
             if (enabled == cockpit) return;
             cockpit = enabled;
-            var toast=toastPatch.rectTransform;
-            toast.anchorMin=toast.anchorMax=new Vector2(.5f,enabled?1:0);
-            toast.pivot=toast.anchorMin;
-            toast.anchoredPosition=new Vector2(0,enabled?-154:26);
+            // the banner and the tip come down in the cockpit's view, under the bars at the top middle
+            bigText.rectTransform.anchoredPosition = new Vector2(0, enabled ? BannerCockpitY : BannerY);
+            toastPatch.rectTransform.anchoredPosition = new Vector2(0, enabled ? ToastCockpitY : ToastY);
             var anchor = new Vector2(.5f,enabled ? 1 : 0);
             var ability = abilBack.rectTransform;
             var damage = dmgBack.rectTransform;
@@ -416,7 +430,7 @@ namespace WackyTown.Game
             resultsRoot.SetActive(false);
         }
 
-        // Adds the minimap in the corner, over the town's layout and its landmarks.
+        // Adds the minimap in the top left corner, under the score, over the town's layout and its landmarks.
         public void AddMap(TownLayout layout, IList<TownLandmark> landmarks)
         {
             map = new MinimapView(hudTop, layout, landmarks);
@@ -481,6 +495,7 @@ namespace WackyTown.Game
                 }
             }
             if (changed) RebuildPopups();
+            if (coins.Count > 0) FlyCoins(dt);
         }
 
         // The score patch fits the mode's lines: three for the joyride and a race, two for Beat the Clock. Its width stays as it is.
@@ -489,6 +504,61 @@ namespace WackyTown.Game
             float height = lines >= 3 ? ScoreLinesHeight : ScoreTwoLinesHeight;
             RectTransform rect = (RectTransform)scorePatch.transform;
             if (Mathf.Abs(rect.sizeDelta.y - height) > 0.5f) rect.sizeDelta = new Vector2(rect.sizeDelta.x, height);
+        }
+
+        // A golden button was found, at a point on the screen: its coin starts there and flies up to the counter in the score, which counts it as it
+        // lands (Show leaves the coins still in flight out of the count).
+        public void FlyCoin(Vector2 screen)
+        {
+            Vector2 local;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)hudTop, screen, null, out local);
+            var go = new GameObject("Coin", typeof(RectTransform));
+            go.transform.SetParent(hudTop, false);
+            var rect = (RectTransform)go.transform;
+            Vector2 middle = new Vector2(0.5f, 0.5f);
+            rect.anchorMin = rect.anchorMax = rect.pivot = middle;
+            rect.sizeDelta = new Vector2(CoinSize, CoinSize);
+            rect.anchoredPosition = local;
+            UnityEngine.UI.Image disc = go.AddComponent<UnityEngine.UI.Image>();
+            disc.color = UiKit.Hex("#ffd23f");
+            disc.raycastTarget = false;
+            UiKit.Round(disc, CoinSize * 0.5f);
+            UiKit.MakeIcon(go.transform, "Coin star", "star", Vector2.zero, new Vector2(CoinSize * 0.6f, CoinSize * 0.6f), Ink);
+            coins.Add(new FlyingCoin { Pic = rect, From = local });
+        }
+
+        // A new joyride: the coins still in flight from the last one go.
+        public void ResetCoins()
+        {
+            foreach (FlyingCoin c in coins) Discard(c.Pic.gameObject);
+            coins.Clear();
+        }
+
+        // The coins on their way: each rises along a curve to the counter, shrinking, and is gone as it lands.
+        void FlyCoins(float dt)
+        {
+            Rect area = ((RectTransform)hudTop).rect;
+            var goal = new Vector2(area.xMin + CounterX, area.yMax - CounterY);
+            for (int i = coins.Count - 1; i >= 0; i--)
+            {
+                FlyingCoin c = coins[i];
+                c.T += dt / CoinFlight;
+                float t = Mathf.Clamp01(c.T);
+                float eased = t * t * (3f - 2f * t);
+                Vector2 at = Vector2.Lerp(c.From, goal, eased);
+                at.y += Mathf.Sin(t * Mathf.PI) * CoinArc;
+                c.Pic.anchoredPosition = at;
+                c.Pic.localScale = Vector3.one * Mathf.Lerp(1f, 0.5f, t);
+                if (c.T < 1f) continue;
+                Discard(c.Pic.gameObject);
+                coins.RemoveAt(i);
+            }
+        }
+
+        static void Discard(GameObject go)
+        {
+            if (Application.isPlaying) UnityEngine.Object.Destroy(go);
+            else UnityEngine.Object.DestroyImmediate(go);
         }
 
         // Takes the HUD off the screen.

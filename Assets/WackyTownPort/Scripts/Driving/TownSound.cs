@@ -23,6 +23,7 @@ namespace WackyTown.Driving
         void Fall();                                 // sfx.fall: a car goes off the track in the stunt race
         void Horn(string type);                      // sfx.horn: the horn, in the voice of the car's kind
         void Showcase(string type);                  // sfx.showcase: a car is shown in the garage
+        void Spook();                                // sfx.spook: a Hollow ghost that the car ran into moans as it hunts the car
         void Click();                                // sfx.click: a menu button is pressed
     }
 }

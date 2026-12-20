@@ -122,6 +122,8 @@ namespace WackyTown.Game
         // the course list: a tab for the town's courses and one for the Stunt Park's, and the tab's cards in a list that scrolls
         readonly TMPro.TextMeshProUGUI coursesHeading;
         readonly Button townTabButton, stuntTabButton;
+        readonly GameObject tabsGroove;           // the groove the two tabs sit in, hidden on the joyride's start list
+        readonly TMPro.TextMeshProUGUI startHint; // the line in the tabs' place on the joyride's start list
         readonly RectTransform cardsContent;
         readonly ScrollRect cardsScroll;
         readonly List<Button> cardButtons = new List<Button>();
@@ -226,7 +228,10 @@ namespace WackyTown.Game
             UiKit.Motion(coursesHolder.gameObject, new Vector2(0f, -70f), 0f, 0.45f, 0.94f);
             coursesHeading = UiKit.Headline(UiKit.MakeText(coursesPanel, "Courses heading", Middle, new Vector2(0f, 385f), new Vector2(1000f, 100f), 80,
                                                            TMPro.TextAlignmentOptions.Center, red));
-            Groove(coursesPanel, "Course tabs", new Vector2(0f, 290f), new Vector2(728f, 92f));
+            tabsGroove = Groove(coursesPanel, "Course tabs", new Vector2(0f, 290f), new Vector2(728f, 92f));
+            startHint = UiKit.MakeText(coursesPanel, "Start hint", Middle, new Vector2(0f, 290f), new Vector2(1000f, 64f), 40,
+                                       TMPro.TextAlignmentOptions.Center, ink);
+            startHint.gameObject.SetActive(false);
             townTabButton = UiKit.MakeButton(coursesPanel, "Tab town", new Vector2(-178f, 290f), new Vector2(350f, 72f), paper, ink, "Town", 38,
                                              () => { if (OnCourseTab != null) OnCourseTab(false); }, 36f);
             stuntTabButton = UiKit.MakeButton(coursesPanel, "Tab stunt park", new Vector2(178f, 290f), new Vector2(350f, 72f), paper, ink,
@@ -448,10 +453,33 @@ namespace WackyTown.Game
         {
             Show(courses);
             coursesHeading.text = heading;
+            townTabButton.gameObject.SetActive(true);
+            stuntTabButton.gameObject.SetActive(true);
+            tabsGroove.SetActive(true);
+            startHint.gameObject.SetActive(false);
             if (townCount > 0) townTabButton.GetComponentInChildren<TMPro.TextMeshProUGUI>().text = "Town (" + townCount + ")";
             if (stuntCount > 0) stuntTabButton.GetComponentInChildren<TMPro.TextMeshProUGUI>().text = "Stunt Park (" + stuntCount + ")";
             SetTab(townTabButton, !stuntTab);
             SetTab(stuntTabButton, stuntTab);
+            FillCards(cardLines);
+        }
+
+        // The joyride's start list: the same cards, with no tabs, and the hint in the tabs' place.
+        public void ShowStarts(string heading, IList<string> cardLines, string hint)
+        {
+            Show(courses);
+            coursesHeading.text = heading;
+            townTabButton.gameObject.SetActive(false);
+            stuntTabButton.gameObject.SetActive(false);
+            tabsGroove.SetActive(false);
+            startHint.text = hint;
+            startHint.gameObject.SetActive(true);
+            FillCards(cardLines);
+        }
+
+        // The list's cards: one for each line, with its text, and the list starts at its top.
+        void FillCards(IList<string> cardLines)
+        {
             while (cardButtons.Count < cardLines.Count) MakeCourseCard(cardButtons.Count);
             for (int k = 0; k < cardButtons.Count; k++)
             {
@@ -654,9 +682,11 @@ namespace WackyTown.Game
         }
 
         // the groove under a pair of tabs, which sit in it as pills
-        void Groove(Transform parent, string name, Vector2 position, Vector2 size)
+        GameObject Groove(Transform parent, string name, Vector2 position, Vector2 size)
         {
-            UiKit.Round(UiKit.MakePanel(parent, name, track, Middle, position, size), size.y * 0.5f);
+            Image groove = UiKit.MakePanel(parent, name, track, Middle, position, size);
+            UiKit.Round(groove, size.y * 0.5f);
+            return groove.gameObject;
         }
 
         // Back, in the bottom left corner of the screen, with an arrow

@@ -57,6 +57,8 @@ namespace WackyTown.Driving
         void Later(double seconds, Action action);
         void Sparkle(double x, double y, double z, int n, string colour);
         void Coin();
+        // a golden button was found at a point in the town: its coin flies to the HUD's counter
+        void Collect(double x, double y, double z);
         void ShowButtons(IList<JoyButton> buttons, double time);
         void HideMarks();
     }
@@ -108,13 +110,19 @@ namespace WackyTown.Driving
             g.Later(1.6, () => g.Toast("Smash props and collect golden buttons. Stay ahead of the Fuzz!"));
         }
 
-        // add(pts, label, colour): the points, with the combo, go to the score, to the garage's bank, and to the best.
+        // add(pts, label, colour): the points, with the combo, go to the score, to the garage's bank, and to the best, and a pop-up says what for.
         void Add(double pts, string label, string colour = "#ffd23f")
+        {
+            double p = Credit(pts);
+            g.Popup("+" + (long)p + " " + label, colour);
+        }
+
+        // The points of add, with no pop-up: a golden button's, since its coin flies to the counter instead.
+        double Credit(double pts)
         {
             double p = Math.Floor(pts * Combo + 0.5);
             Score += p;
             Garage.Earn(g.Store, (int)p);
-            g.Popup("+" + (long)p + " " + label, colour);
             ComboT = 3.2;
             Combo = Math.Min(5, Combo + 0.25);
             if (Score > Best)
@@ -122,6 +130,7 @@ namespace WackyTown.Driving
                 Best = Score;
                 g.JoyrideBest = Best;
             }
+            return p;
         }
 
         // onSmash(prop, car): a prop the player knocked over is worth its points, and the cops hear about it.
@@ -227,9 +236,18 @@ namespace WackyTown.Driving
                     g.JoyrideButtons = FoundNumbers();
                     g.Sparkle(b.X, b.Y, b.Z, 30, "#ffd23f");
                     g.Coin();
-                    int n = FoundCount();
-                    g.Big(n == Buttons.Count ? "All the buttons!" : "Golden button " + n + "/" + Buttons.Count, "cp");
-                    Add(n == Buttons.Count ? 2000 : 100, "BUTTON", "#ffd23f");
+                    // The coin flies to the counter, which goes up as it lands, so a golden button has no banner or pop-up of its own.
+                    // The last one is the milestone: it keeps its banner and its bonus.
+                    g.Collect(b.X, b.Y, b.Z);
+                    if (FoundCount() == Buttons.Count)
+                    {
+                        g.Big("All the buttons!", "cp");
+                        Add(2000, "BUTTON", "#ffd23f");
+                    }
+                    else
+                    {
+                        Credit(100);
+                    }
                 }
             }
             g.ShowButtons(Buttons, g.Time);

@@ -387,6 +387,22 @@ namespace WackyTown.Sound
             Thump(6);
         }
 
+        // a Hollow ghost moans as it hunts the car that it ran into: a wavering wail that sinks away, with a breathy whoosh under it
+        public void Spook()
+        {
+            OscillatorNode o = Osc("sine", 520, 190, 1.25, 0.2);
+            if (o != null)
+            {
+                OscillatorNode l = Ctx.CreateOscillator();
+                GainNode g = Ctx.CreateGain();
+                l.Frequency.Value = 5.5; g.Gain.Value = 38;
+                l.Connect(g); g.Connect(o.Frequency);
+                l.Start(); l.Stop(Ctx.CurrentTime + 1.4);
+            }
+            Noise(1.1, 0.08, "bandpass", 1100, 420, 0.04, 2);
+            Osc("triangle", 150, 95, 0.7, 0.12, 0.05);
+        }
+
         // a horn, by car: a sputtering ketchup bottle for the Hot Dogger, a two-tone chord for Zippity, a tune for the Sundae Supreme
         public void Horn(string type)
         {

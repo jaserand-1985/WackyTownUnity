@@ -71,6 +71,7 @@ namespace WackyTown.Driving
 
         List<Control> controls;
         readonly Dictionary<int, string> ptr = new Dictionary<int, string>();
+        readonly List<int> lifted = new List<int>();   // the fingers Keep lets go of, kept here so that a frame makes no new list
 
         public bool Left, Right, Gas, Brake, Drift, Horn, Ability;   // held while a finger is on the control
         public bool HornPressed, AbilityPressed;                     // pressed since BeginFrame: the horn and the special
@@ -132,6 +133,26 @@ namespace WackyTown.Driving
         public void Up(int id)
         {
             if (ptr.Remove(id)) RefreshHeld();
+        }
+
+        // The fingers the screen still reports as down. A finger that is not among them has lifted, even when its release never reached us
+        // (a call, a notification or an app switch can take a touch away), so its control lets go instead of staying held.
+        public void Keep(HashSet<int> down)
+        {
+            lifted.Clear();
+            foreach (int id in ptr.Keys)
+                if (!down.Contains(id)) lifted.Add(id);
+            if (lifted.Count == 0) return;
+            foreach (int id in lifted) ptr.Remove(id);
+            RefreshHeld();
+        }
+
+        // No finger is down: the app lost focus or was paused, so every held control lets go.
+        public void Clear()
+        {
+            if (ptr.Count == 0) return;
+            ptr.Clear();
+            RefreshHeld();
         }
 
         void RefreshHeld()

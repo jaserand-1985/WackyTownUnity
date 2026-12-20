@@ -353,6 +353,8 @@ namespace WackyTown.Game
             art.Draw(plush,visible,seconds,north);
         }
         public void Honk(float time,float north)=>art?.Honk(time,north);
+        public int Hunt(float dt,float time,Vector3 car,Vector3 forward,float speed)=>art?.Hunt(dt,time,car,forward,speed)??0;
+        public void ResetGhosts()=>art?.ResetGhosts();
         public void Dispose()
         {
             if(disposing) return;

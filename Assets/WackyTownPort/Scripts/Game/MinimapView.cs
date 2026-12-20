@@ -15,8 +15,8 @@ namespace WackyTown.Game
     // and the arrow are sprites with a larger copy behind them for the outline, so the map is close to the canvas, not pixel-identical to it.
     public sealed class MinimapView
     {
-        public const float Width = 300f;   // the map's width on screen, in reference pixels
-        const float Margin = 40f;          // from the bottom left corner of the screen
+        public const float Width = 260f;   // the map's width on screen, in reference pixels
+        const float Left = 32f, Top = 350f;          // from the top left corner, under the score: clear of the steering pad and the horn
 
         sealed class DotPair
         {
@@ -65,8 +65,8 @@ namespace WackyTown.Game
             root = new GameObject("Minimap", typeof(RectTransform));
             root.transform.SetParent(parent, false);
             var rootRect = (RectTransform)root.transform;
-            rootRect.anchorMin = rootRect.anchorMax = rootRect.pivot = new Vector2(0f, 0f);
-            rootRect.anchoredPosition = new Vector2(Margin, Margin);
+            rootRect.anchorMin = rootRect.anchorMax = rootRect.pivot = new Vector2(0f, 1f);
+            rootRect.anchoredPosition = new Vector2(Left, -Top);
             rootRect.sizeDelta = new Vector2(Width, Width);
 
             // the felt, which is also the mask: children show only inside the disc

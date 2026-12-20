@@ -15,6 +15,10 @@ namespace WackyTown.Game
         readonly List<Mesh> grove=new List<Mesh>();
         Mesh sleeper,chin,bat,wing,imp,ghost,rotor;
         float startled=-100;
+        const int FlockSize=24;                           // the Hollow's floating creatures: the witches and the mint puffs
+        GhostChase chase;                                 // the ghosts the car runs into, which hunt it (Hunt)
+        bool hornHeard;                                   // a horn sounded near the Hollow since the last Hunt: the hunters flee
+        readonly Vector3[] flock=new Vector3[FlockSize];  // where each floating creature is now, for Hunt
         void SaveGrove(string label)
         {
             grove.Add(Piece(label));
@@ -299,6 +303,7 @@ namespace WackyTown.Game
         }
         void BuildHollow()
         {
+            chase=new GhostChase(FlockSize);
             var random=new System.Random(8351);
             foreach(int n in new[]{6124,6942,7782,8618}) ElevationMarker(n);
             Gate(5902,"FRIGHTLIGHT HOLLOW  2.5 MI","CHRISTMAS TOWN");
@@ -406,7 +411,7 @@ namespace WackyTown.Game
         public void Honk(float time,float north)
         {
             if(Mathf.Abs(north-Yawn)<132 || Mathf.Abs(north-Hollow)<182)
-                startled=time;
+                { startled=time; hornHeard=true; }
         }
         void DrawHollow(Material mat,float t,float north)
         {
@@ -449,19 +454,61 @@ namespace WackyTown.Game
             float y=(float)Y(Hollow);
             Show(rotor,new Vector3(-27,y+19,Hollow-92.6f),Quaternion.Euler(0,0,t*17));
             Swarm(new Vector3(0,y+15,Hollow+32),6);
-            for(int j=0;j<(ScenicGraphics.Tier=="low"?16:24);j++)
+            int shown=ScenicGraphics.Tier=="low"?16:24;
+            for(int j=0;j<FlockSize;j++)
             {
-                float a=t*1.9f+j*2.54f;
-                int side=j%2==0?1:-1;
-                float x=(j<16?12:66)*side;
-                float z=Hollow+(j/2%8-3.5f)*27+Mathf.Sin(a*.46f)*1.45f;
-                bool witch=j%3==0;
-                float jump=witch?1.53f+.64f*Mathf.Sin(a):.57f*Mathf.Abs(Mathf.Sin(a));
-                if(Mathf.Abs(north-z)>260) continue;
-                Show(witch?ghost:imp,new Vector3(x,y+2.48f+jump+scare*2,z),
+                bool hunting=chase.StateOf(j)!=GhostChase.State.Home;
+                if(!hunting && j>=shown) continue;
+                Vector3 home=FlockAt(j,t,y,out bool witch,out int side,out float a,out float jump);
+                if(hunting)
+                {
+                    Show(witch?ghost:imp,chase.PositionOf(j),Quaternion.Euler(0,side*42+Mathf.Sin(a)*23,Mathf.Sin(a)*9));
+                    continue;
+                }
+                if(Mathf.Abs(north-home.z)>260) continue;
+                Show(witch?ghost:imp,home+Vector3.up*(scare*2),
                     Quaternion.Euler(0,side*42+Mathf.Sin(a)*23,Mathf.Sin(a)*9));
             }
         }
+        // Creature j of the Hollow's flock at the scenery time t, over the street at height y, with no scare: a witch (every third creature)
+        // floats higher and bobs, and a mint puff hops. DrawHollow and Hunt both use it, so a ghost that hunts starts from where it was drawn.
+        static Vector3 FlockAt(int j,float t,float y,out bool witch,out int side,out float a,out float jump)
+        {
+            a=t*1.9f+j*2.54f;
+            side=j%2==0?1:-1;
+            float x=(j<16?12:66)*side;
+            float z=Hollow+(j/2%8-3.5f)*27+Mathf.Sin(a*.46f)*1.45f;
+            witch=j%3==0;
+            jump=witch?1.53f+.64f*Mathf.Sin(a):.57f*Mathf.Abs(Mathf.Sin(a));
+            return new Vector3(x,y+2.48f+jump,z);
+        }
+
+        // Where a creature that is not shown sits: far off, so that it is never near the car.
+        static readonly Vector3 FarAway=new Vector3(1e6f,0,1e6f);
+
+        // The ghosts the car runs into hunt it, and the horn scares the hunters off (GhostChase). Called each frame of the drive, with the
+        // scenery clock, and the car's base, nose and speed in Unity's frame. Returns the moans to sound this frame.
+        public int Hunt(float dt,float time,Vector3 car,Vector3 forward,float speed)
+        {
+            if(chase==null) return 0;
+            if(hornHeard)
+            {
+                chase.Startle(car);
+                hornHeard=false;
+            }
+            float y=(float)Y(Hollow);
+            int shown=ScenicGraphics.Tier=="low"?16:24;
+            for(int j=0;j<FlockSize;j++)
+                flock[j]=j<shown?FlockAt(j,time,y,out _,out _,out _,out _):FarAway;
+            return chase.Update(dt,car,forward,speed,flock);
+        }
+
+        public void ResetGhosts()
+        {
+            chase?.Reset();
+            hornHeard=false;
+        }
+
         void ReleaseHollow()
         {
             foreach(var mesh in grove) EastValley.Free(mesh);

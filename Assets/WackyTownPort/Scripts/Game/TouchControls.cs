@@ -131,9 +131,10 @@ namespace WackyTown.Game
         // pixels, so it is turned into CSS pixels first, from the bottom left as TouchPads counts.
         void ReadTouches()
         {
+            live.Clear();
 #if ENABLE_INPUT_SYSTEM
             Touchscreen screen = Touchscreen.current;
-            if (screen == null) return;
+            if (screen == null) { Pads.Clear(); return; }
             foreach (var t in screen.touches)
             {
                 int id = t.touchId.ReadValue();
@@ -142,6 +143,7 @@ namespace WackyTown.Game
                 if (t.press.wasPressedThisFrame) Pads.Down(id, x, y);
                 else if (t.press.isPressed) Pads.Move(id, x, y);
                 if (t.press.wasReleasedThisFrame) Pads.Up(id);
+                if (t.press.isPressed) live.Add(id);
             }
 #else
             int n = Input.touchCount;
@@ -151,14 +153,31 @@ namespace WackyTown.Game
                 double x = t.position.x / scale, y = t.position.y / scale;
                 switch (t.phase)
                 {
-                    case TouchPhase.Began: Pads.Down(t.fingerId, x, y); break;
+                    case TouchPhase.Began: Pads.Down(t.fingerId, x, y); live.Add(t.fingerId); break;
                     case TouchPhase.Moved:
-                    case TouchPhase.Stationary: Pads.Move(t.fingerId, x, y); break;
+                    case TouchPhase.Stationary: Pads.Move(t.fingerId, x, y); live.Add(t.fingerId); break;
                     case TouchPhase.Ended:
                     case TouchPhase.Canceled: Pads.Up(t.fingerId); break;
                 }
             }
 #endif
+            // A finger the screen no longer reports as down has lifted, whether or not its release reached us, so its control lets go.
+            Pads.Keep(live);
+        }
+
+        // The fingers the screen reports as down this frame, which the pads check their held fingers against.
+        readonly HashSet<int> live = new HashSet<int>();
+
+        // The app lost focus (a call, a notification, the home screen) or was paused. A finger on a pad may never send its release then, so
+        // every held control lets go and the gas does not stay open.
+        void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus && Pads != null) Pads.Clear();
+        }
+
+        void OnApplicationPause(bool paused)
+        {
+            if (paused && Pads != null) Pads.Clear();
         }
 
         // The layout follows the screen: its size, its safe area (the notch and the bars) and its density, in CSS pixels. The pictures are made
